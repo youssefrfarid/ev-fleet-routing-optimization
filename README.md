@@ -94,7 +94,14 @@ uv run python -m scripts.run_benchmark
 uv run python -m scripts.summarize_benchmark
 ```
 
-The second command rebuilds `results/summary.md`, `results/summary.csv`, the box plots, and the paper's results table in `paper/generated/`. `uv run python -m scripts.run_studies` re-runs the PSO inertia, PSO grid-search, and parameter-sensitivity studies.
+The second command rebuilds `results/summary.md`, `results/summary.csv`, the box plots, and the paper's results table in `paper/generated/`.
+
+The PSO inertia, PSO grid-search, and parameter-sensitivity studies (210 more runs, about 75 minutes) have their own pair of commands. Their results are in [`results/studies/summary.md`](results/studies/summary.md): over 10 seeds, adaptive inertia did not significantly beat a fixed inertia, and swarms of 45 or 60 particles beat 30.
+
+```bash
+uv run python -m scripts.run_studies
+uv run python -m scripts.summarize_studies
+```
 
 Check the code with the same commands CI runs:
 

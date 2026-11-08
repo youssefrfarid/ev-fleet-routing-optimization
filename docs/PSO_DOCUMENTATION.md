@@ -197,8 +197,7 @@ from scripts.compare_pso_ga_sa import compare_algorithms_pso_ga_sa
 ## Implementation Files
 
 - `algorithms/pso/particle_swarm.py` — Main PSO implementation and demos
-- `algorithms/pso/compare_weights.py` — Weight tuning study for w, c1, c2
-- `algorithms/pso/pso_experiments.py` — Swarm size / iteration sweeps
+- `scripts/run_studies.py` — Static vs adaptive inertia and the swarm size / w / c grid search, over several seeds (`scripts/summarize_studies.py` builds the tables and figures)
 - `scripts/compare_pso_ga_sa.py` — PSO vs GA vs SA benchmark script
 
 ---

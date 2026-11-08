@@ -10,7 +10,7 @@
 \usepackage{siunitx}
 \usepackage{subcaption}
 \usepackage{multirow}
-\graphicspath{{figures/}{source/extracted_images/}}
+\graphicspath{{figures/}}
 
 \begin{document}
 
@@ -46,7 +46,7 @@ Cairo, Egypt}
 \maketitle
 
 \begin{abstract}
-This paper presents a comprehensive study on optimizing electric vehicle (EV) fleet routing and charging operations using four metaheuristic algorithms and a deep reinforcement learning approach. The problem is formulated as a multi-objective optimization task that minimizes both fleet makespan and total charging cost subject to nonlinear state-of-charge--dependent charging physics, shared station capacity with first-come, first-served queuing, and a continuous speed choice on every road. Simulated Annealing (SA), a Genetic Algorithm (GA), Particle Swarm Optimization (PSO) with adaptive inertia, Teaching-Learning Based Optimization (TLBO), and a Deep Q-Network (DQN) agent are implemented and evaluated on eight scenarios across single-fork and double-fork networks with 4--7 heterogeneous EVs, over 10 random seeds each. GA is the most dependable optimizer: it has the best mean weighted objective in six of eight scenarios and the smallest spread in all eight, and it is significantly better than every other algorithm under congestion (2331.8 vs.\ 3183.7 for the next best) and high demand. PSO wins the two small-fleet scenarios in which charging is scarce or expensive (1361.9 vs.\ 1807.7 for GA on the sparse network) and finds the best single run in four other scenarios, but its results vary 2--16 times more across seeds than GA's. TLBO and SA never lead. The DQN agent has the highest objective in every scenario it supports, paying 3.2--4.0 times GA's charging cost. A hyperparameter grid search over 243 PSO configurations reveals that light inertia ($w=0.3$--$0.6$) with symmetric cognitive/social coefficients yields optimal trade-offs, and adaptive inertia improves convergence by 16\% over static schedules.
+This paper presents a comprehensive study on optimizing electric vehicle (EV) fleet routing and charging operations using four metaheuristic algorithms and a deep reinforcement learning approach. The problem is formulated as a multi-objective optimization task that minimizes both fleet makespan and total charging cost subject to nonlinear state-of-charge--dependent charging physics, shared station capacity with first-come, first-served queuing, and a continuous speed choice on every road. Simulated Annealing (SA), a Genetic Algorithm (GA), Particle Swarm Optimization (PSO) with adaptive inertia, Teaching-Learning Based Optimization (TLBO), and a Deep Q-Network (DQN) agent are implemented and evaluated on eight scenarios across single-fork and double-fork networks with 4--7 heterogeneous EVs, over 10 random seeds each. GA is the most dependable optimizer: it has the best mean weighted objective in six of eight scenarios and the smallest spread in all eight, and it is significantly better than every other algorithm under congestion (2331.8 vs.\ 3183.7 for the next best) and high demand. PSO wins the two small-fleet scenarios in which charging is scarce or expensive (1361.9 vs.\ 1807.7 for GA on the sparse network) and finds the best single run in four other scenarios, but its results vary 2--16 times more across seeds than GA's. TLBO and SA never lead. The DQN agent has the highest objective in every scenario it supports, paying 3.2--4.0 times GA's charging cost. A PSO grid search shows that swarm size matters most (30 particles do worse than 45 or 60), while the benefit of adaptive inertia is not significant over 10 seeds.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -133,12 +133,12 @@ PSO~\cite{kennedy1995} updates particle velocities and positions according to:
 v^{t+1} = w_t v^t + c_1 r_1 (p^* - x^t) + c_2 r_2 (g^* - x^t)
 \label{eq:pso}
 \end{equation}
-where $p^*$ and $g^*$ are personal and global bests, and $r_1, r_2 \sim U(0,1)$. The key feature is \emph{adaptive inertia}: $w$ starts at 0.5, and after each particle evaluation it moves by $0.1\tanh(m/2)$, where $m = (g^{*} - f)/(g^{*} + f)$ compares the particle's objective $f$ with the global best, and it stays within $[0.2, 0.9]$. We use $c_1 = c_2 = 1.7$. Continuous particle positions are mapped to discrete route/charging choices via the shared repair module. Fig.~\ref{fig:inertia} demonstrates that adaptive inertia reduces the weighted objective by 16\% compared to a static schedule (1483.6 vs.\ 1760.8 after 150 iterations).
+where $p^*$ and $g^*$ are personal and global bests, and $r_1, r_2 \sim U(0,1)$. The key feature is \emph{adaptive inertia}: $w$ starts at 0.5, and after each particle evaluation it moves by $0.1\tanh(m/2)$, where $m = (g^{*} - f)/(g^{*} + f)$ compares the particle's objective $f$ with the global best, and it stays within $[0.2, 0.9]$. We use $c_1 = c_2 = 1.7$. Continuous particle positions are mapped to discrete route/charging choices via the shared repair module. Over 10 seeds on Double-Baseline, adaptive inertia lowers the mean final objective from 2410.5 to 2133.5 (Fig.~\ref{fig:inertia}), but the paired difference is not significant (Wilcoxon $p = 0.30$; adaptive is better in 5 of 10 seeds).
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\columnwidth]{page16_img1.jpeg}
-\caption{Static vs.\ adaptive inertia convergence on the double-fork scenario. Adaptive inertia achieves 16\% lower final objective.}
+\includegraphics[width=\columnwidth]{inertia.pdf}
+\caption{Best objective per PSO iteration on Double-Baseline over 10 seeds (lines: median; bands: interquartile range). Static inertia keeps $w = 0.5$. The bands overlap, and the final difference is not significant.}
 \label{fig:inertia}
 \end{figure}
 
@@ -201,23 +201,14 @@ GA has the best mean in six scenarios and the smallest standard deviation in all
 
 TLBO has a lower mean than SA in seven of eight scenarios, by 26--38\% on the single-fork network but by less than 7\% on the double-fork network, and SA is slightly better on Double-High Demand. The DQN agent has the highest objective in every double-fork scenario. Its charging cost is 3.2--4.0 times GA's, and its makespan is the shortest only on Double-Premium (465.1\,min).
 
-\subsection{PSO Convergence and Hyperparameter Sensitivity}
+\subsection{PSO Grid Search}
 
-Fig.~\ref{fig:convergence} shows the PSO convergence trace on the double-fork scenario, exhibiting steady objective descent from 2500 to below 1500 before plateauing near iteration 150. This motivates the adaptive inertia schedule demonstrated in Fig.~\ref{fig:inertia}.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\columnwidth]{page17_img3.jpeg}
-\caption{PSO convergence on the double-fork scenario. The objective improves steadily before flattening near iteration 150.}
-\label{fig:convergence}
-\end{figure}
-
-A grid search over 27 hyperparameter configurations (Fig.~\ref{fig:gridsearch}) explores inertia $w \in \{0.4, 0.6, 0.8\}$, $c_1=c_2 \in \{1.5, 1.7\}$, and swarm sizes $\{30, 45, 60\}$. The best configuration ($w=0.6$, $c_1=c_2=1.5$, swarm~45) achieves 521.97\,min makespan with 525\,EGP cost. A broader per-case sweep (243 trials) confirms that light inertia ($w=0.3$) with symmetric cognitive/social terms dominates when iteration budgets increase.
+A grid search on Double-Baseline (Fig.~\ref{fig:gridsearch}) runs 18 PSO configurations for 150 iterations, with 5 seeds each: swarm sizes $\{30, 45, 60\}$, starting inertia $w \in \{0.4, 0.6, 0.8\}$, and $c_1 = c_2 \in \{1.5, 1.7\}$. Swarm size matters: 30 particles average 2419.6, against 2010.1 for 45 and 2009.1 for 60 (Kruskal-Wallis $p = 0.002$). Starting inertia and the acceleration coefficients show no consistent effect. The best mean (swarm 60, $w = 0.8$, $c_1 = c_2 = 1.7$: $1772.3 \pm 103.2$) lies within the run-to-run spread of several other configurations, whose standard deviations reach 500--770.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\columnwidth]{page16_img2.jpeg}
-\caption{PSO hyperparameter grid search heatmap showing weighted objective across inertia weights and swarm sizes. Darker cells indicate lower (better) objectives.}
+\includegraphics[width=\columnwidth]{pso_grid.pdf}
+\caption{Mean weighted objective of PSO on Double-Baseline for each grid configuration (5 seeds each; lower is better).}
 \label{fig:gridsearch}
 \end{figure}
 
@@ -232,34 +223,9 @@ A grid search over 27 hyperparameter configurations (Fig.~\ref{fig:gridsearch}) 
 
 \subsection{Parameter Sensitivity Analysis}
 
-Table~\ref{tab:sensitivity} summarizes the impact of parameter tuning. GA performance improves monotonically with population size (10\% gain). PSO's balanced exploration-exploitation yields the best results, with pure exploitation degrading performance by 57\% due to premature convergence. TLBO benefits from larger populations (10\% improvement), confirming that more learners enhance the teaching dynamics. Notably, extended RL training (1000 episodes) paradoxically worsens performance, suggesting overfitting.
+Table~\ref{tab:sensitivity} varies each algorithm's settings on Double-Balanced, with the default row taken from the main benchmark. Only two changes matter at $p < 0.05$: a smaller GA population (30) is worse (2201.2 vs.\ 2033.9), and the exploitation-heavy PSO setting is 36\% worse than the default (2882.9 vs.\ 2113.9). A larger GA population (80) tends to help (1966.1) without reaching significance. SA, TLBO, and DQN are insensitive to the tested ranges; in particular, 200 DQN training episodes score about the same as 500.
 
-\begin{table}[H]
-\centering
-\caption{Parameter Sensitivity: Weighted Objective by Configuration}
-\label{tab:sensitivity}
-\begin{tabular}{llcc}
-\toprule
-\textbf{Algorithm} & \textbf{Config} & \textbf{$f$} & \textbf{Cost (EGP)} \\
-\midrule
-\multirow{3}{*}{GA} & Small Pop & 2132.4 & 1647.0 \\
- & Balanced & 2020.0 & 1524.4 \\
- & Large Pop & \textbf{1895.4} & 1403.9 \\
-\midrule
-\multirow{3}{*}{PSO} & Exploration & 2156.5 & 1624.9 \\
- & Balanced & \textbf{1856.2} & 1340.2 \\
- & Exploitation & 2920.3 & 2418.5 \\
-\midrule
-\multirow{3}{*}{TLBO} & Small Pop & 2845.3 & 2352.8 \\
- & Balanced & 2675.7 & 2181.8 \\
- & Large Pop & \textbf{2567.7} & 2066.8 \\
-\midrule
-\multirow{3}{*}{RL} & Quick (250) & 5097.9 & 4659.4 \\
- & Balanced (500) & \textbf{4851.2} & 4411.7 \\
- & Deep (1000) & 5584.5 & 5150.0 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{generated/sensitivity_table}
 
 \section{Discussion}
 
@@ -282,7 +248,7 @@ This paper presented a comprehensive comparative study of five optimization appr
 \item \textbf{Reinforcement learning:} not yet competitive; it needs a reward aligned with the cost objective.
 \end{enumerate}
 
-The adaptive inertia schedule for PSO improves convergence by 16\% and should be adopted as a default strategy. Future work will investigate stochastic travel times, Pareto-optimal formulations, and hybrid GA--PSO strategies that combine population diversity with swarm refinement.
+For PSO, use at least 45 particles; adaptive inertia lowered the mean objective by 11\% on Double-Baseline, but the difference was not significant over 10 seeds. Future work will investigate stochastic travel times, Pareto-optimal formulations, and hybrid GA--PSO strategies that combine population diversity with swarm refinement.
 
 \begin{thebibliography}{13}
 \bibitem{pelletier2016}
