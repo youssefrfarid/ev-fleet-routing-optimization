@@ -39,6 +39,7 @@ USAGE EXAMPLE:
 
 from __future__ import annotations
 
+import heapq
 from dataclasses import dataclass
 
 import numpy as np
@@ -471,7 +472,7 @@ class FleetSolution:
         If charging_start_times provided, uses those to determine when vehicles
         actually occupy a plug. Otherwise, assumes charging starts at arrival.
         """
-        all_stations = set(self.params.upper_stations + self.params.lower_stations)
+        all_stations = sorted(set(self.params.upper_stations + self.params.lower_stations))
 
         for station in all_stations:
             # Collect all CHARGING events at this station (when plug is actually used)
@@ -830,89 +831,67 @@ def print_solution_summary(solution: FleetSolution) -> None:
 # ========================================
 
 
+MIN_CHARGE_KWH = 1e-9  # a stop with less energy than this is a drive-through, not a charge
+
+
 def process_station_queues(solution: FleetSolution, params: SingleForkParams) -> FleetSolution:
-    """
-    Process queuing at charging stations and compute charging_start_times.
+    """Simulate the fleet timeline with first-come, first-served queues at shared stations.
 
-    Takes a solution where vehicles have arrival_times and charging_amounts,
-    and computes when each vehicle actually starts charging based on:
-    - FIFO (First-In-First-Out) queue discipline
-    - Station capacity (number of available plugs)
-    - Charging duration for each vehicle
+    Every vehicle leaves its first node at time 0 and drives its route at its chosen speeds. A vehicle stops
+    only at stations where it charges more than ``MIN_CHARGE_KWH``. Each station serves stopped vehicles in
+    arrival order on ``station_plugs`` plugs, with ties going to the lower vehicle id. Arrivals are handled
+    in time order across all stations, so a wait at one station delays every later stop on that route.
 
-    This function:
-    1. Sorts vehicles by arrival time at each station
-    2. Assigns charging start times based on plug availability
-    3. Updates charging_start_times for each vehicle
-    4. Recalculates departure_times to include queue waiting
+    Recomputes ``arrival_times``, ``departure_times``, ``charging_start_times``, and ``charging_stations``
+    in place. Uses ``soc_at_nodes`` and ``charging_amounts`` as given, since neither depends on timing.
 
     Args:
-        solution: FleetSolution with arrival_times and charging_amounts
-        params: Problem parameters (needed for charging time calculation)
+        solution: Fleet solution whose routes, speeds, SOC values, and charging amounts are set.
+        params: Problem parameters.
 
     Returns:
-        Updated FleetSolution with charging_start_times populated
-
-    Example:
-        Station S1 has 1 plug:
-        - Vehicle 1 arrives at t=20, needs 10 min charging
-          → Starts at t=20, finishes at t=30
-        - Vehicle 2 arrives at t=25, needs 15 min charging
-          → Waits until t=30, starts at t=30, finishes at t=45
-
-    Note:
-        Modifies the solution in place and returns it.
+        The same solution object, updated.
     """
-    # Process each station
-    all_stations = set(params.upper_stations + params.lower_stations)
+    plugs_free_at = {s: [0.0] * params.station_plugs.get(s, 1) for s in params.station_plugs}
+    events: list[tuple[float, int, int]] = []  # (arrival time, vehicle index, route index of the station)
 
-    for station in all_stations:
-        # Collect vehicles charging at this station
-        vehicles_at_station = []
-        for vs in solution.vehicle_solutions:
-            if station in vs.charging_stations:
-                arrival = vs.arrival_times.get(station, 0.0)
-                vehicles_at_station.append((arrival, vs))
+    def drive(index: int, vs: VehicleSolution, position: int, time: float) -> None:
+        """Drive from route[position] at ``time`` until the next charging stop or the destination."""
+        route = vs.route
+        for k in range(position, len(route) - 1):
+            edge = (route[k], route[k + 1])
+            time += params.get_edge_time(edge, vs.get_speed_level(edge))
+            node = route[k + 1]
+            vs.arrival_times[node] = time
+            if vs.charging_amounts.get(node, 0.0) > MIN_CHARGE_KWH and k + 1 < len(route) - 1:
+                heapq.heappush(events, (time, index, k + 1))
+                return
+            vs.departure_times[node] = time
 
-        if not vehicles_at_station:
-            continue  # No vehicles at this station
+    for index, vs in enumerate(solution.vehicle_solutions):
+        start = vs.route[0]
+        vs.arrival_times = {start: 0.0}
+        vs.departure_times = {start: 0.0}
+        vs.charging_start_times = {}
+        vs.charging_stations = [n for n in vs.route[1:-1] if vs.charging_amounts.get(n, 0.0) > MIN_CHARGE_KWH]
+        drive(index, vs, 0, 0.0)
 
-        # Sort by arrival time (FIFO)
-        vehicles_at_station.sort(key=lambda x: x[0])
+    while events:
+        arrival, index, position = heapq.heappop(events)
+        vs = solution.vehicle_solutions[index]
+        station = vs.route[position]
+        plugs = plugs_free_at[station]
+        plug = min(range(len(plugs)), key=plugs.__getitem__)
+        start = max(arrival, plugs[plug])
 
-        # Track when each plug becomes available
-        station_capacity = params.station_plugs.get(station, 1)
-        # When each plug becomes free
-        plug_available_times = [0.0] * station_capacity
+        battery_kwh = params.battery_kwh[vs.vehicle_id]
+        soc_before = vs.soc_at_nodes[station]
+        soc_after = soc_before + vs.charging_amounts[station] / battery_kwh
+        departure = start + params.charge_time_seconds(soc_before, soc_after, battery_kwh, station) / 60.0
 
-        # Assign charging start times
-        for arrival_time, vs in vehicles_at_station:
-            # Find earliest available plug
-            earliest_plug_idx = min(range(station_capacity), key=lambda i: plug_available_times[i])
-            earliest_available = plug_available_times[earliest_plug_idx]
-
-            # Vehicle can start charging when: max(arrival_time, plug_available_time)
-            charging_start = max(arrival_time, earliest_available)
-
-            # Calculate charging duration
-            battery_kwh = params.battery_kwh[vs.vehicle_id]
-            soc_before = vs.soc_at_nodes.get(station, 0.5)
-            energy_charged = vs.charging_amounts.get(station, 0.0)
-            soc_after = soc_before + (energy_charged / battery_kwh)
-
-            # Get charging time from params
-            charging_duration_sec = params.charge_time_seconds(soc_before, soc_after, battery_kwh, station)
-            charging_duration_min = charging_duration_sec / 60.0
-
-            # Update vehicle's charging_start_times
-            if vs.charging_start_times is None:
-                vs.charging_start_times = {}
-            vs.charging_start_times[station] = charging_start
-
-            # Update departure time to include queue wait + charging
-            vs.departure_times[station] = charging_start + charging_duration_min
-
-            # Mark plug as busy until this vehicle finishes
-            plug_available_times[earliest_plug_idx] = charging_start + charging_duration_min
+        vs.charging_start_times[station] = start
+        vs.departure_times[station] = departure
+        plugs[plug] = departure
+        drive(index, vs, position, departure)
 
     return solution

@@ -102,13 +102,7 @@ def build_solution_from_plans(plans: Sequence[VehiclePlan], params: SingleForkPa
         vehicle_solutions.append(vs)
 
     solution = FleetSolution(vehicle_solutions=vehicle_solutions, params=params)
-    solution = process_station_queues(solution, params)
-
-    # Propagate travel times after queue adjustments so arrival/departure timelines remain consistent.
-    for vs in solution.vehicle_solutions:
-        _propagate_timeline(vs, params)
-
-    return solution
+    return process_station_queues(solution, params)
 
 
 def _build_vehicle_solution(plan: VehiclePlan, params: SingleForkParams) -> VehicleSolution:
@@ -131,7 +125,7 @@ def _build_vehicle_solution(plan: VehiclePlan, params: SingleForkParams) -> Vehi
         u = route[idx]
         v = route[idx + 1]
         edge = (u, v)
-        level = speed_levels.get(edge, 3)
+        level = speed_levels.get(edge, params.speed_reference)
 
         travel_time = params.get_edge_time(edge, level)
         energy_use = params.get_edge_energy(edge, level)
@@ -165,38 +159,6 @@ def _build_vehicle_solution(plan: VehiclePlan, params: SingleForkParams) -> Vehi
         charging_start_times=charging_start_times or None,
         speed_levels=speed_levels or None,
     )
-
-
-def _propagate_timeline(vs: VehicleSolution, params: SingleForkParams) -> None:
-    """After queue adjustments, recompute downstream arrival/departure times."""
-    route = vs.route
-    vs.arrival_times[route[0]] = vs.arrival_times.get(route[0], 0.0)
-    vs.departure_times[route[0]] = vs.departure_times.get(route[0], 0.0)
-
-    for i in range(len(route) - 1):
-        current = route[i]
-        nxt = route[i + 1]
-        edge = (current, nxt)
-        level = vs.get_speed_level(edge)
-
-        travel_time = params.get_edge_time(edge, level)
-        depart_current = vs.departure_times[current]
-        arrival_next = depart_current + travel_time
-        vs.arrival_times[nxt] = arrival_next
-
-        if nxt in vs.charging_stations:
-            start = vs.charging_start_times.get(nxt) if vs.charging_start_times else None
-            if start is None or start < arrival_next:
-                if vs.charging_start_times is not None:
-                    vs.charging_start_times[nxt] = arrival_next
-                start = arrival_next
-            departure = max(vs.departure_times.get(nxt, start), start)
-            vs.departure_times[nxt] = departure
-        else:
-            vs.departure_times[nxt] = arrival_next
-
-    final_node = route[-1]
-    vs.departure_times[final_node] = vs.arrival_times[final_node]
 
 
 def create_initial_plans(

@@ -106,7 +106,9 @@ class FeasibilityRepairer:
         energy_needed = 0.0
         for i in range(len(remaining_route) - 1):
             edge = (remaining_route[i], remaining_route[i + 1])
-            speed_level = speed_levels.get(edge, 3) if speed_levels else 3
+            speed_level = (
+                speed_levels.get(edge, self.params.speed_reference) if speed_levels else self.params.speed_reference
+            )
             energy_needed += self.params.get_edge_energy(edge, speed_level)
 
         # Add minimum SOC requirement at destination (10%)
