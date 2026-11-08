@@ -571,8 +571,7 @@ def display_solution_details(solution, algo_name, params):
                 st.markdown("**⚡ Charging:**")
                 if vs.charging_amounts:
                     for station, amount in vs.charging_amounts.items():
-                        price = params.station_price.get(station, 0)
-                        cost = amount * price
+                        cost = params.charging_cost(station, amount)
                         st.write(f"  • {station}: {amount:.1f} kWh ({cost:.1f} EGP)")
                 else:
                     st.write("  • No charging")

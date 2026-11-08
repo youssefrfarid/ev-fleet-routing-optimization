@@ -141,7 +141,7 @@ class VehicleSolution:
         Calculate total charging cost for this vehicle.
 
         Sums cost across all charging events:
-            Cost = Σ (energy_charged_at_station × price_at_station)
+            Cost = Σ price_at_station × energy_charged_at_station / eta_charge
 
         Args:
             params: Problem parameters (needed for station prices)
@@ -150,15 +150,12 @@ class VehicleSolution:
             Total cost in EGP (Egyptian Pounds)
 
         Example:
-            Charges 12 kWh at S1 (0.10 EGP/kWh) = 1.20 EGP
-            Charges 8 kWh at S2 (0.25 EGP/kWh) = 2.00 EGP
-            Total = 3.20 EGP
+            12 kWh into the battery at S1 (13 EGP/kWh, eta 0.95) = 164.2 EGP
         """
         total_cost = 0.0
         # Sum cost for each charging event
         for station, kwh_charged in self.charging_amounts.items():
-            price = params.price_at(station)  # Get price at this station
-            total_cost += kwh_charged * price  # Cost = Energy × Price
+            total_cost += params.charging_cost(station, kwh_charged)
         return total_cost
 
     def get_total_charging_time(self) -> float:
@@ -569,8 +566,7 @@ def objective_cost_detailed(solution: FleetSolution) -> dict[str, float]:
 
         # Accumulate by station
         for station, kwh in vehicle_sol.charging_amounts.items():
-            price = solution.params.price_at(station)
-            cost = kwh * price
+            cost = solution.params.charging_cost(station, kwh)
             by_station[station] = by_station.get(station, 0.0) + cost
 
     return {"total": sum(by_vehicle), "by_vehicle": by_vehicle, "by_station": by_station}

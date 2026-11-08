@@ -338,8 +338,7 @@ class EVRoutingEnv:
             v.charging_amounts[current_node] = energy_needed
 
             # Cost
-            price = self.params.station_price.get(current_node, 15.0)
-            cost = energy_needed * price
+            cost = self.params.charging_cost(current_node, energy_needed)
             self.total_cost += cost
 
         # Travel to next node

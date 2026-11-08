@@ -276,6 +276,21 @@ class SingleForkParams:
             raise KeyError(f"No flat price for station '{station}'.")
         return float(self.station_price[station])
 
+    def charging_cost(self, station: str, battery_kwh_added: float) -> float:
+        """Price of adding energy to a battery at a station.
+
+        The station bills the energy drawn from the grid, which is the battery gain divided by
+        ``eta_charge``, the same grid energy that ``charge_time_seconds`` integrates.
+
+        Args:
+            station: Station name.
+            battery_kwh_added: Energy that reaches the battery, in kWh.
+
+        Returns:
+            Cost in EGP.
+        """
+        return self.price_at(station) * battery_kwh_added / self.eta_charge
+
     def effective_power_kw(self, soc: float, station: str) -> float:
         """
         Calculate actual charging power at given SOC and station.
