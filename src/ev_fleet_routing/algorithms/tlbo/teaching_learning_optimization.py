@@ -98,7 +98,7 @@ def _blend_plans(
         result.route = list(plan2.route)
 
     # Charging amounts: arithmetic blend
-    all_stations = set(plan1.charging_amounts.keys()) | set(plan2.charging_amounts.keys())
+    all_stations = sorted(plan1.charging_amounts.keys() | plan2.charging_amounts.keys())
     result.charging_amounts = {}
 
     for station in all_stations:

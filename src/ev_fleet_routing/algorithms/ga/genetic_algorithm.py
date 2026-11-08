@@ -304,7 +304,7 @@ def crossover_vehicle(
     # Charging crossover: blend amounts if routes are compatible
     if plan1.route == plan2.route:
         # Same route: blend charging amounts
-        all_stations = set(plan1.charging_amounts.keys()) | set(plan2.charging_amounts.keys())
+        all_stations = sorted(plan1.charging_amounts.keys() | plan2.charging_amounts.keys())
         child.charging_amounts = {}
 
         for station in all_stations:
