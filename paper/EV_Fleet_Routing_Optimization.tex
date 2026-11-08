@@ -17,27 +17,27 @@
 \title{Comparative Metaheuristic and Reinforcement Learning Optimization for Cooperative Electric Vehicle Fleet Routing with Nonlinear Charging and Shared Station Capacity}
 
 \author{
-\IEEEauthorblockN{Andrew Khalil}
+\IEEEauthorblockN{Andrew Abdelmalak}
 \IEEEauthorblockA{\textit{Dept. of Mechatronics Engineering} \\
 \textit{German University in Cairo (GUC)}\\
 Cairo, Egypt}
 \and
-\IEEEauthorblockN{Daniel Ashraf}
+\IEEEauthorblockN{Daniel Ekdawi}
 \IEEEauthorblockA{\textit{Dept. of Mechatronics Engineering} \\
 \textit{German University in Cairo (GUC)}\\
 Cairo, Egypt}
 \and
-\IEEEauthorblockN{Daniel George}
+\IEEEauthorblockN{Daniel Boules}
 \IEEEauthorblockA{\textit{Dept. of Mechatronics Engineering} \\
 \textit{German University in Cairo (GUC)}\\
 Cairo, Egypt}
 \and
-\IEEEauthorblockN{David Louis}
+\IEEEauthorblockN{David Girgis}
 \IEEEauthorblockA{\textit{Dept. of Mechatronics Engineering} \\
 \textit{German University in Cairo (GUC)}\\
 Cairo, Egypt}
 \and
-\IEEEauthorblockN{Youssef Ramy}
+\IEEEauthorblockN{Youssef Farid}
 \IEEEauthorblockA{\textit{Faculty of Media Engineering Technology} \\
 \textit{German University in Cairo (GUC)}\\
 Cairo, Egypt}
@@ -46,7 +46,7 @@ Cairo, Egypt}
 \maketitle
 
 \begin{abstract}
-This paper presents a comprehensive study on optimizing electric vehicle (EV) fleet routing and charging operations using four metaheuristic algorithms and a deep reinforcement learning approach. The problem is formulated as a multi-objective optimization task that minimizes both fleet makespan and total charging cost subject to nonlinear state-of-charge--dependent charging physics, shared station capacity with FIFO queuing, and discrete speed-level trade-offs. Simulated Annealing (SA), a Genetic Algorithm (GA), Particle Swarm Optimization (PSO) with adaptive inertia, Teaching-Learning Based Optimization (TLBO), and a Deep Q-Network (DQN) agent are implemented and evaluated across single-fork and double-fork network topologies with 3--7 heterogeneous EVs. PSO achieves the lowest weighted objective on uncongested scenarios (274.25 vs.\ 291.55 for GA), while GA demonstrates superior robustness under congested conditions (2321.90 vs.\ 3447.87 for PSO). TLBO provides a competitive parameter-free alternative, consistently outperforming SA by 10--25\%. The DQN agent achieves the fastest makespans but incurs 183--199\% higher charging costs than PSO. A hyperparameter grid search over 243 PSO configurations reveals that light inertia ($w=0.3$--$0.6$) with symmetric cognitive/social coefficients yields optimal trade-offs, and adaptive inertia improves convergence by 16\% over static schedules.
+This paper presents a comprehensive study on optimizing electric vehicle (EV) fleet routing and charging operations using four metaheuristic algorithms and a deep reinforcement learning approach. The problem is formulated as a multi-objective optimization task that minimizes both fleet makespan and total charging cost subject to nonlinear state-of-charge--dependent charging physics, shared station capacity with first-come, first-served queuing, and a continuous speed choice on every road. Simulated Annealing (SA), a Genetic Algorithm (GA), Particle Swarm Optimization (PSO) with adaptive inertia, Teaching-Learning Based Optimization (TLBO), and a Deep Q-Network (DQN) agent are implemented and evaluated across single-fork and double-fork network topologies with 3--7 heterogeneous EVs. PSO achieves the lowest weighted objective on uncongested scenarios (274.25 vs.\ 291.55 for GA), while GA demonstrates superior robustness under congested conditions (2321.90 vs.\ 3447.87 for PSO). TLBO provides a competitive parameter-free alternative, consistently outperforming SA by 10--25\%. The DQN agent achieves the fastest makespans but incurs 183--199\% higher charging costs than PSO. A hyperparameter grid search over 243 PSO configurations reveals that light inertia ($w=0.3$--$0.6$) with symmetric cognitive/social coefficients yields optimal trade-offs, and adaptive inertia improves convergence by 16\% over static schedules.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -61,29 +61,34 @@ This temporal coupling is the defining feature of the cooperative EV fleet routi
 
 Recent literature has addressed various facets of this problem. Froger et al.~\cite{froger2022} introduced a flow-based formulation for deterministic station capacity in the E-VRP-NL-C. Kancharla and Ramadurai~\cite{kancharla2020} extended the model with load-dependent discharging rates. Keskin et al.~\cite{keskin2021} modeled stochastic waiting times using M/G/1 queueing theory, while Karakati\v{c}~\cite{karakatic2021} proposed a two-layer genetic algorithm for multi-depot scenarios with nonlinear charging.
 
-This work makes four contributions: (1)~a unified problem formulation incorporating nonlinear SOC-dependent charging, FIFO queuing at capacity-constrained stations, and discrete speed levels; (2)~implementation and comparative analysis of four metaheuristic algorithms---SA, GA, PSO with adaptive inertia, and TLBO; (3)~development of a Deep Q-Network reinforcement learning approach as an alternative machine learning solution; and (4)~extensive experimental evaluation across seven scenarios of increasing complexity on single-fork and double-fork network topologies.
+This work makes four contributions: (1)~a unified problem formulation incorporating nonlinear SOC-dependent charging, first-come, first-served queuing at capacity-constrained stations, and a continuous speed choice on every road; (2)~implementation and comparative analysis of four metaheuristic algorithms---SA, GA, PSO with adaptive inertia, and TLBO; (3)~development of a Deep Q-Network reinforcement learning approach as an alternative machine learning solution; and (4)~extensive experimental evaluation across eight scenarios of increasing complexity on single-fork and double-fork network topologies.
 
 \section{Problem Formulation}
 
 \subsection{Network Model and Decision Variables}
 
-The transportation network is modeled as a directed graph $G = (V, E)$ where vehicles travel from origin $A$ to destination $B$ through fork-shaped topologies offering route choices at each junction. Each edge $e = (u,v) \in E$ has associated travel time $T_{uv}(s)$ and energy consumption $E_{uv}(s)$ as functions of the discrete speed level $s \in \{1,\ldots,5\}$.
+The transportation network is modeled as a directed graph $G = (V, E)$ where vehicles travel from origin $A$ to destination $B$ through fork-shaped topologies offering route choices at each junction. Each edge $e = (u,v) \in E$ has a length $d_{uv}$ and a reference energy $\bar{E}_{uv}$ at the reference speed $v_{\text{ref}} = 80$\,km/h. A vehicle driving the edge at speed $v$ takes $T_{uv}(v) = 60\, d_{uv}/v$ minutes and uses
+\begin{equation}
+E_{uv}(v) = \bar{E}_{uv} \left( v / v_{\text{ref}} \right)^{2}
+\label{eq:energy}
+\end{equation}
+kWh, so driving faster saves time at a quadratic energy cost. The speed is continuous within a range set by the road type (Table~\ref{tab:speed}).
 
-For each vehicle $i$ in the fleet, the decision variables are: binary route branch selection $r_i$; binary charging indicator $x_{i,s} \in \{0,1\}$ at each station $s$; continuous energy purchased $E_{i,s} \geq 0$ (kWh); and integer speed levels per edge. Table~\ref{tab:speed} summarizes the speed-energy trade-off.
+For each vehicle $i$ in the fleet, the decision variables are: the route branch $r_i$ at each fork; the energy $E_{i,s} \geq 0$ (kWh) added to the battery at each station $s$ on its route, where $E_{i,s} = 0$ means the vehicle drives through; and a continuous speed $v_{i,e}$ on each edge.
 
 \begin{table}[H]
 \centering
-\caption{Discrete Speed Level Options}
+\caption{Speed Range by Road Type}
 \label{tab:speed}
-\begin{tabular}{clcc}
+\begin{tabular}{lc}
 \toprule
-\textbf{Level} & \textbf{Description} & \textbf{Time Factor} & \textbf{Energy Factor} \\
+\textbf{Road} & \textbf{Speed (km/h)} \\
 \midrule
-1 & Very Slow & $+40\%$ & $-25\%$ \\
-2 & Slow & $+20\%$ & $-10\%$ \\
-3 & Normal & Baseline & Baseline \\
-4 & Fast & $-15\%$ & $+20\%$ \\
-5 & Very Fast & $-30\%$ & $+50\%$ \\
+Urban access ($A \to J_1$) & 30--70 \\
+Upper-branch highway (via S1/S2, S4/S5) & 60--120 \\
+Lower branch into S3, S6 & 50--90 \\
+Lower branch out of S3, S6; final leg to $B$ & 40--80 \\
+Connector $M_1 \to J_2$ & 40--90 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -92,32 +97,32 @@ For each vehicle $i$ in the fleet, the decision variables are: binary route bran
 
 The weighted objective combines makespan minimization and cost minimization:
 \begin{equation}
-f = w_t \cdot \underbrace{\max_{i \in \mathcal{V}} t^{\text{arr}}_{i,B}}_{f_1:\text{ makespan}} + w_c \cdot \underbrace{\sum_{i \in \mathcal{V}} \sum_{s \in \mathcal{S}} p_s E_{i,s}}_{f_2:\text{ charging cost}}
+f = w_t \cdot \underbrace{\max_{i \in \mathcal{V}} t^{\text{arr}}_{i,B}}_{f_1:\text{ makespan}} + w_c \cdot \underbrace{\sum_{i \in \mathcal{V}} \sum_{s \in \mathcal{S}} \frac{p_s E_{i,s}}{\eta}}_{f_2:\text{ charging cost}}
 \label{eq:objective}
 \end{equation}
-where $w_t = w_c = 1.0$ in all experiments. The problem is subject to five constraint classes:
+where $p_s$ is the price at station $s$ (EGP/kWh), $\eta = 0.95$ is the charging efficiency, so a station bills the grid energy $E_{i,s}/\eta$, and $w_t = w_c = 1.0$ in all experiments. The problem is subject to five constraint classes:
 
 \textbf{C1---SOC Bounds:} $0.10 \leq \text{SOC}_{i}(t) \leq 1.00$ for all vehicles at all times.
 
 \textbf{C2---Energy Balance:} $\text{SOC}_{i,v+1} = \text{SOC}_{i,v} + E_{i,v}/B_i - \varepsilon_{(v,v+1)}/B_i$, ensuring SOC consistency along each route.
 
-\textbf{C3---Station Capacity:} $\sum_{i} z_{i,s}(t) \leq C_s$ for all stations $s$ and times $t$, enforcing concurrent plug limits with FIFO queuing.
+\textbf{C3---Station Capacity:} $\sum_{i} z_{i,s}(t) \leq C_s$ for all stations $s$ and times $t$, where $z_{i,s}(t) = 1$ while vehicle $i$ charges at $s$. Stations serve vehicles first come, first served. Only vehicles with $E_{i,s} > 0$ stop; arrivals are processed in time order across the whole fleet, so a wait at one station delays every later stop on that vehicle's route.
 
-\textbf{C4---Nonlinear Charging:} Charging power follows $P(\text{SOC}) = \min(P_{\text{curve}}(\text{SOC}), P_{\text{station}}, P_{\text{vehicle}})$, with tapering above 80\% SOC. Charging time is computed via numerical integration with efficiency $\eta = 0.95$.
+\textbf{C4---Nonlinear Charging:} Charging power is $P(\text{SOC}) = \min(P_{\text{curve}}(\text{SOC}), P_{\text{station}})$, where $P_{\text{curve}}$ is 140\,kW below 80\% SOC and tapers as $140\sqrt{1 - (\text{SOC}-0.8)/0.2}$\,kW above it, with a 5\,kW floor. Charging time integrates the grid energy $B_i\,\Delta\text{SOC}/\eta$ over this power curve.
 
 \textbf{C5---Route Connectivity:} Each vehicle must follow valid edges from $A$ to $B$.
 
 \section{Methodology}
 
-All algorithms share a common \texttt{VehiclePlan} representation encoding per-vehicle routes, charging amounts, and speed levels. A unified feasibility repair module enforces battery limits, plug capacities, and FIFO queuing before evaluation.
+All algorithms share a common \texttt{VehiclePlan} representation encoding per-vehicle routes, charging amounts, and edge speeds in km/h. Every candidate is evaluated with the same timeline simulation (C3, C4), and a shared feasibility repair module fixes battery-limit violations before evaluation.
 
 \subsection{Simulated Annealing}
 
-SA is a trajectory-based metaheuristic~\cite{kirkpatrick1983} that accepts worse solutions with probability $P = \exp(-\Delta f / T)$, where temperature $T$ decreases geometrically: $T_{k+1} = \alpha \cdot T_k$ with $\alpha = 0.995$. Neighborhood operators include speed adjustment ($\pm 1$--2 levels), charge tweaking, route toggling, and station addition/removal. Infeasible candidates trigger targeted repairs based on specific violation codes.
+SA is a trajectory-based metaheuristic~\cite{kirkpatrick1983} that accepts worse solutions with probability $P = \exp(-\Delta f / T)$, where temperature $T$ decreases geometrically from $T_0 = 60$ to $0.5$: $T_{k+1} = \alpha \cdot T_k$ with $\alpha = 0.92$ after every 30 iterations. Neighborhood operators include a speed change of up to $\pm 10$\,km/h or a random speed, charge tweaking or resampling, route toggling and shuffling, and station addition or removal. Infeasible candidates trigger targeted repairs based on specific violation codes.
 
 \subsection{Genetic Algorithm}
 
-The GA~\cite{holland1992} maintains a population of candidate fleet plans with tournament selection (size~3), two-point crossover, and mutation (rate~0.1) including route branch flips and charging perturbations. Elitism preserves the top 10--15\% of individuals. Infeasible offspring receive a heavy penalty (fitness $\approx -10{,}000$) and undergo targeted repair. Diversity tracking monitors population standard deviation and stagnation count per generation.
+The GA~\cite{holland1992} maintains a population of candidate fleet plans with tournament selection (size~3) and crossover (rate~0.8) that takes each vehicle's plan from either parent and, for 30\% of vehicles, blends both parents' charging amounts and speeds. Mutation (rate~0.15) includes route branch flips, speed changes, and charging perturbations. Elitism keeps the 2 best individuals. Infeasible offspring receive a penalty objective of $10^{9}$ and undergo targeted repair. Diversity tracking monitors population standard deviation and stagnation count per generation.
 
 \subsection{Particle Swarm Optimization with Adaptive Inertia}
 
@@ -126,7 +131,7 @@ PSO~\cite{kennedy1995} updates particle velocities and positions according to:
 v^{t+1} = w_t v^t + c_1 r_1 (p^* - x^t) + c_2 r_2 (g^* - x^t)
 \label{eq:pso}
 \end{equation}
-where $p^*$ and $g^*$ are personal and global bests, and $r_1, r_2 \sim U(0,1)$. The key innovation is an \emph{adaptive inertia schedule}: $w$ linearly decays from 0.9 to 0.4, with exploration spikes triggered when the global best stagnates. Continuous particle positions are mapped to discrete route/charging choices via the shared repair module. Fig.~\ref{fig:inertia} demonstrates that adaptive inertia reduces the weighted objective by 16\% compared to a static schedule (1483.6 vs.\ 1760.8 after 150 iterations).
+where $p^*$ and $g^*$ are personal and global bests, and $r_1, r_2 \sim U(0,1)$. The key feature is \emph{adaptive inertia}: $w$ starts at 0.5, and after each particle evaluation it moves by $0.1\tanh(m/2)$, where $m = (g^{*} - f)/(g^{*} + f)$ compares the particle's objective $f$ with the global best, and it stays within $[0.2, 0.9]$. We use $c_1 = c_2 = 1.7$. Continuous particle positions are mapped to discrete route/charging choices via the shared repair module. Fig.~\ref{fig:inertia} demonstrates that adaptive inertia reduces the weighted objective by 16\% compared to a static schedule (1483.6 vs.\ 1760.8 after 150 iterations).
 
 \begin{figure}[H]
 \centering
@@ -141,7 +146,7 @@ TLBO, proposed by Rao et al.~\cite{rao2011}, requires \emph{no algorithm-specifi
 
 \subsection{Deep Q-Network Reinforcement Learning}
 
-The DQN approach formulates EV routing as a Markov Decision Process with a 25-dimensional state space (node encoding, SOC levels, station occupancy) and compound actions (fork choices $\times$ SOC targets $\times$ speed levels). A Dueling DQN architecture~\cite{wang2016} with Prioritized Experience Replay~\cite{schaul2015} and Double DQN updates~\cite{hasselt2016} is trained for 500 episodes. Guided exploration combines expert-biased actions (probability $0.7\epsilon$) with uniform random exploration ($0.3\epsilon$).
+The DQN approach formulates EV routing as a Markov Decision Process. The state holds each vehicle's node, SOC, and clock, each station's queue and occupancy, and three global values, which gives 30 dimensions for five vehicles. At a fork the agent picks a branch; at a station it picks one of 20 compound actions: a target SOC (50--90\%) and a speed for the next edge (60--90\,km/h). The episode reward is $-T/300 - 0.5\,C/1000 + 10$ when all vehicles arrive, where $T$ is the makespan (min) and $C$ the charging cost (EGP), and $-1000$ when a vehicle runs out of energy. A Dueling DQN architecture~\cite{wang2016} with Prioritized Experience Replay~\cite{schaul2015} and Double DQN updates~\cite{hasselt2016} is trained for 500 episodes. Guided exploration combines expert-biased actions (probability $0.7\epsilon$) with uniform random exploration ($0.3\epsilon$).
 
 \section{Experimental Setup}
 
@@ -151,7 +156,7 @@ Two topologies are evaluated: (1)~a \emph{single-fork corridor} (A$\to$J$\to$\{U
 
 \subsection{Case Studies}
 
-Seven scenarios of increasing complexity are tested, summarized in Table~\ref{tab:cases}.
+Eight scenarios of increasing complexity are tested, summarized in Table~\ref{tab:cases}.
 
 \begin{table}[H]
 \centering
@@ -161,18 +166,19 @@ Seven scenarios of increasing complexity are tested, summarized in Table~\ref{ta
 \toprule
 \textbf{Scenario} & \textbf{EVs} & \textbf{Stations} & \textbf{Pricing} \\
 \midrule
-Single-Small & 3 & S1/S2/S3 & Standard \\
+Single-Small & 5 & S1/S2/S3 & Standard \\
 Single-Large & 7 & S1/S2/S3 & Standard \\
-Double-Sparse & 4 & 6 stations & Standard \\
+Double-Baseline & 5 & 6 stations & Standard \\
+Double-Sparse & 4 & 1 plug/stn & Standard \\
 Double-Balanced & 5 & 6 stations & Standard \\
-Double-Premium & 4 & 6 stations & Standard \\
+Double-Premium & 4 & S2/S5: 2 plugs & $+$25\% \\
 Double-Congested & 6 & $-$1 plug/stn & Standard \\
-Double-High Demand & 7 & S2/S5 upgraded & $+$15\% \\
+Double-High Demand & 7 & S2/S5: 2 plugs & $+$15\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Algorithm parameters are set as: SA ($T_0=1000$, $\alpha=0.995$, 2000 iterations); GA (pop=50, 100 generations, $p_m=0.1$); PSO (swarm=50, 100 iterations, $w$: 0.9$\to$0.4); TLBO (pop=60, 150 iterations, \emph{no other parameters}); DQN (500 episodes, $\gamma=0.99$, $\epsilon$: 1.0$\to$0.05).
+Algorithm parameters are set as: SA ($T_0=60$, $\alpha=0.92$ per 30 iterations, at most 1500 iterations); GA (pop=50, 120 generations, $p_c=0.8$, $p_m=0.15$, 2 elites); PSO (swarm=40, 150 iterations, $c_1=c_2=1.7$, adaptive $w \in [0.2, 0.9]$); TLBO (pop=50, 100 iterations, \emph{no other parameters}); DQN (500 episodes, $\gamma=0.99$, $\epsilon$: 1.0$\to$0.05). Every algorithm runs with seeds 0--9 on every scenario, and we report the mean and standard deviation over the 10 runs.
 
 \section{Results and Discussion}
 
