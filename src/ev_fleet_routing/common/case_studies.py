@@ -15,9 +15,9 @@ from ev_fleet_routing.common.params import DoubleForkParams, SingleForkParams, m
 
 
 def _build_double_fork_baseline() -> DoubleForkParams:
-    """Standard double-fork baseline with 3 vehicles."""
+    """Standard double-fork baseline with the default 5-vehicle fleet."""
     params = make_double_fork_params()
-    # Use default 3 vehicles with standard configuration
+    # Default fleet: 5 vehicles (40, 55, 62, 75, 80 kWh)
     params.validate()
     return params
 
@@ -69,11 +69,11 @@ CASE_STUDIES: list[CaseStudy] = [
     CaseStudy(
         case_id="double_baseline",
         name="Double Fork – Baseline",
-        description="Standard 3-vehicle double-fork instance with default settings.",
+        description="Standard 5-vehicle double-fork instance with default settings.",
         topology="double",
         build_params=_build_double_fork_baseline,
         inputs={
-            "vehicles": "3 EVs (50, 60, 70 kWh)",
+            "vehicles": "5 EVs (40, 55, 62, 75, 80 kWh)",
             "stations": "6 stations (S1-S6) with standard pricing",
             "objective_weights": "w_time=1.0, w_cost=1.0",
         },
@@ -105,11 +105,11 @@ CASE_STUDIES: list[CaseStudy] = [
     CaseStudy(
         case_id="single_small",
         name="Single Fork – Small Fleet",
-        description="3 vehicles on single-fork topology for baseline comparison.",
+        description="5 vehicles on single-fork topology for baseline comparison.",
         topology="single",
         build_params=lambda: make_toy_params(),
         inputs={
-            "vehicles": "3 EVs (40, 60, 80 kWh)",
+            "vehicles": "5 EVs (40, 55, 62, 75, 80 kWh)",
             "stations": "S1, S2, S3",
             "objective_weights": "w_time=1.0, w_cost=1.0",
         },
