@@ -1,0 +1,35 @@
+{
+  "commit": "30525b9befcd2e154b5b77aeb9610ae858ce28bf",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "budgets": {
+    "sa": {
+      "iterations": 1500
+    },
+    "ga": {
+      "generations": 120,
+      "pop_size": 50
+    },
+    "pso": {
+      "iterations": 150,
+      "swarm": 40
+    },
+    "tlbo": {
+      "iterations": 100,
+      "pop_size": 50
+    },
+    "rl": {
+      "episodes": 500
+    }
+  }
+}
