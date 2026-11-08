@@ -17,6 +17,7 @@ rl = ["torch>=2.0"]
 dev = [
     "pytest",
     "ruff",
+    "scipy>=1.17.1",
 ]
 app = [
     "pandas>=2.0",
