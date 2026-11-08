@@ -11,12 +11,11 @@ and objective functions provided in `objectives.py`.
 
 from __future__ import annotations
 
-import sys
 import math
 import random
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Sequence, Tuple
 
 import matplotlib.pyplot as plt
 
@@ -29,10 +28,9 @@ from ev_fleet_routing.common.objectives import (
     objective_weighted,
     process_station_queues,
 )
-from ev_fleet_routing.common.params import SingleForkParams, DoubleForkParams, make_toy_params, make_double_fork_params
+from ev_fleet_routing.common.params import DoubleForkParams, SingleForkParams, make_double_fork_params, make_toy_params
 
-
-Edge = Tuple[str, str]
+Edge = tuple[str, str]
 
 
 # Default Single Fork Routes
@@ -59,11 +57,11 @@ class VehiclePlan:
     """Lightweight representation of a vehicle's decisions."""
 
     vehicle_id: int
-    route: List[str]
-    charging_amounts: Dict[str, float]
-    speed_levels: Dict[Edge, float]  # Continuous speed in km/h
+    route: list[str]
+    charging_amounts: dict[str, float]
+    speed_levels: dict[Edge, float]  # Continuous speed in km/h
 
-    def copy(self) -> "VehiclePlan":
+    def copy(self) -> VehiclePlan:
         return VehiclePlan(
             vehicle_id=self.vehicle_id,
             route=list(self.route),
@@ -76,13 +74,13 @@ class VehiclePlan:
 class SAResult:
     best_solution: FleetSolution
     best_cost: float
-    history: List[Tuple[int, float, float]] = field(default_factory=list)
-    temperature_trace: List[float] = field(default_factory=list)
+    history: list[tuple[int, float, float]] = field(default_factory=list)
+    temperature_trace: list[float] = field(default_factory=list)
 
 
-def plans_from_solution(solution: FleetSolution) -> List[VehiclePlan]:
+def plans_from_solution(solution: FleetSolution) -> list[VehiclePlan]:
     """Extract vehicle plans from an existing FleetSolution."""
-    plans: List[VehiclePlan] = []
+    plans: list[VehiclePlan] = []
     for vs in solution.vehicle_solutions:
         plans.append(
             VehiclePlan(
@@ -95,18 +93,15 @@ def plans_from_solution(solution: FleetSolution) -> List[VehiclePlan]:
     return plans
 
 
-def build_solution_from_plans(
-    plans: Sequence[VehiclePlan], params: SingleForkParams
-) -> FleetSolution:
+def build_solution_from_plans(plans: Sequence[VehiclePlan], params: SingleForkParams) -> FleetSolution:
     """Create a FleetSolution from high-level plans."""
-    vehicle_solutions: List[VehicleSolution] = []
+    vehicle_solutions: list[VehicleSolution] = []
 
     for plan in plans:
         vs = _build_vehicle_solution(plan, params)
         vehicle_solutions.append(vs)
 
-    solution = FleetSolution(
-        vehicle_solutions=vehicle_solutions, params=params)
+    solution = FleetSolution(vehicle_solutions=vehicle_solutions, params=params)
     solution = process_station_queues(solution, params)
 
     # Propagate travel times after queue adjustments so arrival/departure timelines remain consistent.
@@ -116,23 +111,21 @@ def build_solution_from_plans(
     return solution
 
 
-def _build_vehicle_solution(
-    plan: VehiclePlan, params: SingleForkParams
-) -> VehicleSolution:
+def _build_vehicle_solution(plan: VehiclePlan, params: SingleForkParams) -> VehicleSolution:
     """Construct a VehicleSolution from a VehiclePlan."""
     route = list(plan.route)
     speed_levels = dict(plan.speed_levels)
     charging_amounts = dict(plan.charging_amounts)
-    charging_stations: List[str] = list(charging_amounts.keys())
+    charging_stations: list[str] = list(charging_amounts.keys())
 
     battery_kwh = params.battery_kwh[plan.vehicle_id]
     soc0 = params.soc0[plan.vehicle_id]
     energy = battery_kwh * soc0
 
-    arrival_times: Dict[str, float] = {route[0]: 0.0}
-    departure_times: Dict[str, float] = {route[0]: 0.0}
-    soc_at_nodes: Dict[str, float] = {route[0]: soc0}
-    charging_start_times: Dict[str, float] = {}
+    arrival_times: dict[str, float] = {route[0]: 0.0}
+    departure_times: dict[str, float] = {route[0]: 0.0}
+    soc_at_nodes: dict[str, float] = {route[0]: soc0}
+    charging_start_times: dict[str, float] = {}
 
     for idx in range(len(route) - 1):
         u = route[idx]
@@ -154,10 +147,7 @@ def _build_vehicle_solution(
         if v in charging_amounts:
             charge = charging_amounts[v]
             soc_after = soc + charge / battery_kwh
-            charge_minutes = (
-                params.charge_time_seconds(
-                    soc, soc_after, battery_kwh, v) / 60.0
-            )
+            charge_minutes = params.charge_time_seconds(soc, soc_after, battery_kwh, v) / 60.0
             departure = arrival + charge_minutes
             energy += charge
             charging_start_times[v] = arrival
@@ -195,11 +185,7 @@ def _propagate_timeline(vs: VehicleSolution, params: SingleForkParams) -> None:
         vs.arrival_times[nxt] = arrival_next
 
         if nxt in vs.charging_stations:
-            start = (
-                vs.charging_start_times.get(nxt)
-                if vs.charging_start_times
-                else None
-            )
+            start = vs.charging_start_times.get(nxt) if vs.charging_start_times else None
             if start is None or start < arrival_next:
                 if vs.charging_start_times is not None:
                     vs.charging_start_times[nxt] = arrival_next
@@ -219,10 +205,9 @@ def create_initial_plans(
     *,
     randomize: bool = False,
     random_steps: int = 40,
-) -> List[VehiclePlan]:
+) -> list[VehiclePlan]:
     """Seed plans derived from example objectives configuration or randomise them."""
-    base_solution = build_solution_from_plans(
-        _generate_random_initial_plans(params, rng), params)
+    base_solution = build_solution_from_plans(_generate_random_initial_plans(params, rng), params)
     feasible, _, _ = base_solution.is_feasible(return_reason=True)
     if not feasible:
         raise RuntimeError("Baseline configuration is infeasible.")
@@ -246,7 +231,7 @@ def create_initial_plans(
     return plans
 
 
-def _get_valid_routes(params: SingleForkParams) -> List[List[str]]:
+def _get_valid_routes(params: SingleForkParams) -> list[list[str]]:
     """Get valid routes based on params type."""
     if isinstance(params, DoubleForkParams):
         return [list(r) for r in [DOUBLE_FORK_UU, DOUBLE_FORK_UL, DOUBLE_FORK_LU, DOUBLE_FORK_LL]]
@@ -254,9 +239,9 @@ def _get_valid_routes(params: SingleForkParams) -> List[List[str]]:
         return [list(r) for r in [SINGLE_FORK_UPPER, SINGLE_FORK_LOWER]]
 
 
-def _generate_random_initial_plans(params: SingleForkParams, rng: random.Random | None = None) -> List[VehiclePlan]:
+def _generate_random_initial_plans(params: SingleForkParams, rng: random.Random | None = None) -> list[VehiclePlan]:
     """Generate random but FEASIBLE initial plans for all vehicles.
-    
+
     Instead of a hardcoded baseline, this creates plans dynamically:
     1. Assigns random valid route (Upper/Lower)
     2. Assigns conservative speeds to save energy
@@ -265,108 +250,103 @@ def _generate_random_initial_plans(params: SingleForkParams, rng: random.Random 
     """
     if rng is None:
         rng = random.Random()
-        
+
     plans = []
     valid_routes = _get_valid_routes(params)
-    
+
     for v_id in range(params.m):
         # 1. Choose random route
         route = rng.choice(valid_routes)
-        
+
         # 2. Assign conservative speeds (min speed + small buffer)
         # Slower speeds = less energy = easier to be feasible
         speed_levels = {}
         for i in range(len(route) - 1):
-            u, v = route[i], route[i+1]
+            u, v = route[i], route[i + 1]
             edge = (u, v)
             min_s, max_s = params.get_edge_speed_bounds(edge)
             # Pick speed in lower 30% of range to be energy efficient
             speed = min_s + rng.random() * 0.3 * (max_s - min_s)
             speed_levels[edge] = speed
-            
+
         # 3. Calculate energy needs and assign charging
         # We simulate the journey to find deficits
         battery_cap = params.battery_kwh[v_id]
         current_soc = params.soc0[v_id]
         current_kwh = battery_cap * current_soc
         min_kwh = battery_cap * 0.10  # 10% reserve
-        
+
         charging_amounts = {}
-        
+
         # Simple heuristic: check energy to reach next station/dest
         # If deficit, charge at current station
-        
-        # We need a more robust way: 
+
+        # We need a more robust way:
         # Calculate total energy needed for the whole trip at chosen speeds
         total_energy_needed = 0.0
         segment_energies = []
-        
+
         for i in range(len(route) - 1):
-            u, v = route[i], route[i+1]
+            u, v = route[i], route[i + 1]
             edge = (u, v)
             energy = params.get_edge_energy(edge, speed_levels[edge])
             segment_energies.append(energy)
             total_energy_needed += energy
-            
+
         # Initial deficit?
         # We have current_kwh. We need total_energy_needed + min_kwh (at end)
         # But we also need to maintain min_kwh throughout.
-        
+
         # Let's simulate step by step
         sim_kwh = current_kwh
-        
+
         for i in range(len(route) - 1):
-            u, v = route[i], route[i+1]
-            
+            u, v = route[i], route[i + 1]
+
             # If we are at a station, check if we need to charge for the REST of the trip
             if u in params.station_plugs:
                 # Energy needed for rest of trip
                 rest_energy = sum(segment_energies[i:])
-                
+
                 # Target: arrive at dest with >10%
                 # Also need to reach next station with >10% (simplified: just cover rest)
-                
+
                 # If we don't charge, we have sim_kwh.
                 # We need sim_kwh - rest_energy >= min_kwh
-                
+
                 # If deficit, charge!
-                if sim_kwh - rest_energy < min_kwh + 2.0: # 2.0 kWh extra buffer
+                if sim_kwh - rest_energy < min_kwh + 2.0:  # 2.0 kWh extra buffer
                     # How much to charge?
                     # Aim to fill up to cover rest + buffer, but max 95% SOC
-                    target_kwh = rest_energy + min_kwh + 5.0 # Healthy buffer
+                    target_kwh = rest_energy + min_kwh + 5.0  # Healthy buffer
                     needed = target_kwh - sim_kwh
-                    
+
                     # Cap at battery capacity (leave room for regen/errors? no regen here)
                     max_charge = (battery_cap * 0.95) - sim_kwh
-                    
+
                     amount = min(needed, max_charge)
                     amount = max(0.0, amount)
-                    
+
                     if amount > 0.1:
                         charging_amounts[u] = amount
                         sim_kwh += amount
-            
+
             # Consume energy for this edge
             energy = segment_energies[i]
             sim_kwh -= energy
-            
+
             # If we drop below min_kwh, this random plan failed (speeds too high or battery too small)
             # But with conservative speeds and charging, it should work.
             # If it fails here, we might need to retry or pick even slower speeds.
-            
-        plans.append(VehiclePlan(
-            vehicle_id=v_id,
-            route=route,
-            charging_amounts=charging_amounts,
-            speed_levels=speed_levels
-        ))
-        
+
+        plans.append(
+            VehiclePlan(vehicle_id=v_id, route=route, charging_amounts=charging_amounts, speed_levels=speed_levels)
+        )
+
     return plans
 
 
-def random_neighbor(
-    plans: Sequence[VehiclePlan], params: SingleForkParams, rng: random.Random
-) -> List[VehiclePlan]:
+def random_neighbor(plans: Sequence[VehiclePlan], params: SingleForkParams, rng: random.Random) -> list[VehiclePlan]:
     """Produce a neighbour solution by mutating a random vehicle plan."""
     new_plans = [plan.copy() for plan in plans]
     plan = rng.choice(new_plans)
@@ -409,14 +389,14 @@ def _mutate_speed_step(plan: VehiclePlan, params: SingleForkParams, rng: random.
     """Perturb speed by a small random amount."""
     if not plan.speed_levels:
         return
-    
+
     edge = rng.choice(list(plan.speed_levels.keys()))
     current_speed = plan.speed_levels[edge]
-    
+
     # Small perturbation ±10 km/h
     delta = rng.uniform(-10.0, 10.0)
     new_speed = current_speed + delta
-    
+
     # Clamp to edge-specific valid range
     min_speed, max_speed = params.get_edge_speed_bounds(edge)
     new_speed = max(min_speed, min(max_speed, new_speed))
@@ -428,7 +408,7 @@ def _mutate_speed_random(plan: VehiclePlan, params: SingleForkParams, rng: rando
     edges = list(plan.speed_levels.keys())
     if not edges:
         return
-    
+
     edge = rng.choice(edges)
     # Random speed in edge-specific [min, max]
     min_speed, max_speed = params.get_edge_speed_bounds(edge)
@@ -436,9 +416,7 @@ def _mutate_speed_random(plan: VehiclePlan, params: SingleForkParams, rng: rando
     plan.speed_levels[edge] = round(new_speed, 1)
 
 
-def _mutate_charge_step(
-    plan: VehiclePlan, params: SingleForkParams, rng: random.Random
-) -> None:
+def _mutate_charge_step(plan: VehiclePlan, params: SingleForkParams, rng: random.Random) -> None:
     if not plan.charging_amounts:
         return
     station = rng.choice(list(plan.charging_amounts.keys()))
@@ -449,77 +427,65 @@ def _mutate_charge_step(
     plan.charging_amounts[station] = round(updated, 2)
 
 
-def _mutate_charge_random(
-    plan: VehiclePlan, params: SingleForkParams, rng: random.Random
-) -> None:
+def _mutate_charge_random(plan: VehiclePlan, params: SingleForkParams, rng: random.Random) -> None:
     station = _ensure_station_exists(plan, params, rng)
     battery = params.battery_kwh[plan.vehicle_id]
     plan.charging_amounts[station] = round(rng.uniform(1.0, battery * 0.9), 2)
 
 
-def _mutate_route_toggle(
-    plan: VehiclePlan, params: SingleForkParams, rng: random.Random
-) -> None:
+def _mutate_route_toggle(plan: VehiclePlan, params: SingleForkParams, rng: random.Random) -> None:
     """Switch to a random different valid route."""
     valid_routes = _get_valid_routes(params)
     # Filter out current route if possible
     candidates = [r for r in valid_routes if r != plan.route]
     if not candidates:
         candidates = valid_routes
-        
+
     new_route = rng.choice(candidates)
     plan.route = new_route
-    
+
     # Reset charging and speeds for new route
     plan.charging_amounts = {}
     plan.speed_levels = {}
-    
+
     # Add at least one station if available
     stations = [n for n in new_route if n in params.station_plugs]
     if stations:
         s = rng.choice(stations)
-        plan.charging_amounts[s] = 15.0 # Default amount
-        
+        plan.charging_amounts[s] = 15.0  # Default amount
+
     _ensure_speed_defaults(plan, params)
 
 
-def _mutate_route_shuffle(
-    plan: VehiclePlan, params: SingleForkParams, rng: random.Random
-) -> None:
+def _mutate_route_shuffle(plan: VehiclePlan, params: SingleForkParams, rng: random.Random) -> None:
     """Randomise speeds and charge defaults for the current route."""
     # Randomize charging amounts
     for station in list(plan.charging_amounts.keys()):
-         plan.charging_amounts[station] = round(
-            rng.uniform(5.0, params.battery_kwh[plan.vehicle_id] * 0.8), 2
-        )
-         
+        plan.charging_amounts[station] = round(rng.uniform(5.0, params.battery_kwh[plan.vehicle_id] * 0.8), 2)
+
     # Randomize speeds
     for edge in plan.speed_levels:
         min_s, max_s = params.get_edge_speed_bounds(edge)
         plan.speed_levels[edge] = round(rng.uniform(min_s, max_s), 1)
 
 
-def _mutate_station_add(
-    plan: VehiclePlan, params: SingleForkParams, rng: random.Random
-) -> None:
+def _mutate_station_add(plan: VehiclePlan, params: SingleForkParams, rng: random.Random) -> None:
     """Add a charging stop for the current route if possible."""
     battery = params.battery_kwh[plan.vehicle_id]
-    
+
     # Find stations on route not currently used
     stations_on_route = [n for n in plan.route if n in params.station_plugs]
     candidates = [s for s in stations_on_route if s not in plan.charging_amounts]
-    
+
     if not candidates:
         # Already using all stations, maybe increase amount?
         if plan.charging_amounts:
             s = rng.choice(list(plan.charging_amounts.keys()))
-            plan.charging_amounts[s] = min(battery*0.9, plan.charging_amounts[s] + 5.0)
+            plan.charging_amounts[s] = min(battery * 0.9, plan.charging_amounts[s] + 5.0)
         return
 
     station = rng.choice(candidates)
-    plan.charging_amounts[station] = round(
-        rng.uniform(6.0, battery * 0.6), 2
-    )
+    plan.charging_amounts[station] = round(rng.uniform(6.0, battery * 0.6), 2)
 
 
 def _mutate_station_remove(plan: VehiclePlan, rng: random.Random) -> None:
@@ -532,7 +498,7 @@ def _mutate_station_remove(plan: VehiclePlan, rng: random.Random) -> None:
 
 def _ensure_speed_defaults(plan: VehiclePlan, params: SingleForkParams) -> None:
     """Ensure every edge in the route has a speed entry."""
-    for u, v in zip(plan.route[:-1], plan.route[1:]):
+    for u, v in zip(plan.route[:-1], plan.route[1:], strict=True):
         edge = (u, v)
         if edge not in plan.speed_levels:
             plan.speed_levels[edge] = params.speed_reference  # Default to 80.0 km/h
@@ -543,7 +509,7 @@ def _generate_feasible_candidate(
     params: SingleForkParams,
     rng: random.Random,
     max_attempts: int = 32,
-) -> Tuple[List[VehiclePlan], FleetSolution] | None:
+) -> tuple[list[VehiclePlan], FleetSolution] | None:
     """
     Produce a feasible neighbour by repeatedly mutating and repairing.
     Returns (plans, solution) pair or None if max_attempts exceeded.
@@ -551,11 +517,9 @@ def _generate_feasible_candidate(
     for _ in range(max_attempts):
         candidate_plans = random_neighbor(current_plans, params, rng)
 
-        for repair_round in range(6):
-            candidate_solution = build_solution_from_plans(
-                candidate_plans, params)
-            feasible, code, _ = candidate_solution.is_feasible(
-                return_reason=True)
+        for _repair_round in range(6):
+            candidate_solution = build_solution_from_plans(candidate_plans, params)
+            feasible, code, _ = candidate_solution.is_feasible(return_reason=True)
             if feasible:
                 return candidate_plans, candidate_solution
 
@@ -567,7 +531,7 @@ def _generate_feasible_candidate(
 
 
 def _repair_plans_for_reason(
-    plans: List[VehiclePlan],
+    plans: list[VehiclePlan],
     code: int,
     params: SingleForkParams,
     rng: random.Random,
@@ -582,16 +546,13 @@ def _repair_plans_for_reason(
         station = _ensure_station_exists(plan, params, rng)
         battery = params.battery_kwh[plan.vehicle_id]
         current = plan.charging_amounts.get(station, 0.0)
-        plan.charging_amounts[station] = round(
-            min(current + 6.0, battery * 0.9), 2)
+        plan.charging_amounts[station] = round(min(current + 6.0, battery * 0.9), 2)
         return True
 
     if code == 5:  # charging limits exceeded -> clamp charge
         for station in list(plan.charging_amounts.keys()):
             battery = params.battery_kwh[plan.vehicle_id]
-            plan.charging_amounts[station] = round(
-                min(plan.charging_amounts[station], battery * 0.85), 2
-            )
+            plan.charging_amounts[station] = round(min(plan.charging_amounts[station], battery * 0.85), 2)
         return True
 
     if code == 6:  # negative values
@@ -624,30 +585,28 @@ def _repair_plans_for_reason(
     if code == 1:  # invalid route -> reset to default
         valid_routes = _get_valid_routes(params)
         plan.route = rng.choice(valid_routes)
-        plan.charging_amounts = {} # Reset charging
-        _ensure_station_exists(plan, params, rng) # Add at least one
+        plan.charging_amounts = {}  # Reset charging
+        _ensure_station_exists(plan, params, rng)  # Add at least one
         _ensure_speed_defaults(plan, params)
         return True
 
     return False
 
 
-def _ensure_station_exists(
-    plan: VehiclePlan, params: SingleForkParams, rng: random.Random
-) -> str:
+def _ensure_station_exists(plan: VehiclePlan, params: SingleForkParams, rng: random.Random) -> str:
     """Ensure plan has at least one charging station, returning the chosen station."""
     if plan.charging_amounts:
         return rng.choice(list(plan.charging_amounts.keys()))
 
     # Find stations on current route
     stations_on_route = [n for n in plan.route if n in params.station_plugs]
-    
+
     if stations_on_route:
         station = rng.choice(stations_on_route)
         plan.charging_amounts = {station: 15.0}
         return station
-        
-    return "" # Should not happen in our networks
+
+    return ""  # Should not happen in our networks
 
 
 def simulated_annealing(
@@ -681,7 +640,7 @@ def simulated_annealing(
 
     current_plans = [plan.copy() for plan in initial_plans]
     current_solution = build_solution_from_plans(current_plans, params)
-    feasible, code, message = current_solution.is_feasible(return_reason=True)
+    feasible, _code, message = current_solution.is_feasible(return_reason=True)
     if not feasible:
         # If initial is infeasible, try to repair it immediately
         print(f"⚠️ Initial solution infeasible ({message}). Attempting repair...")
@@ -697,8 +656,8 @@ def simulated_annealing(
     best_solution = current_solution
     best_cost = current_cost
 
-    history: List[Tuple[int, float, float]] = []
-    temperature_trace: List[float] = []
+    history: list[tuple[int, float, float]] = []
+    temperature_trace: list[float] = []
 
     iteration = 0
     temperature = temperature_start
@@ -717,17 +676,13 @@ def simulated_annealing(
             if iteration >= max_iterations:
                 break
 
-            candidate_pair = _generate_feasible_candidate(
-                current_plans, params, rng
-            )
+            candidate_pair = _generate_feasible_candidate(current_plans, params, rng)
 
             if candidate_pair is None:
                 failed_neighbors += 1
                 if failed_neighbors >= max_failed_neighbors:
                     if verbose:
-                        print(
-                            "  ⚠️  Aborting temperature step after repeated infeasible neighbours"
-                        )
+                        print("  ⚠️  Aborting temperature step after repeated infeasible neighbours")
                     break
                 continue
 
@@ -752,17 +707,13 @@ def simulated_annealing(
                 current_solution = candidate_solution
                 current_cost = candidate_cost
                 if verbose:
-                    print(
-                        f"  ✔ Accepted move (Δ={delta:.3f}), cost={current_cost:.3f}"
-                    )
+                    print(f"  ✔ Accepted move (Δ={delta:.3f}), cost={current_cost:.3f}")
 
                 if current_cost < best_cost:
                     best_cost = current_cost
                     best_solution = current_solution
                     if verbose:
-                        print(
-                            f"    🌟 New best solution with cost {best_cost:.3f}"
-                        )
+                        print(f"    🌟 New best solution with cost {best_cost:.3f}")
 
             history.append((iteration, temperature, current_cost))
             if iteration_callback is not None:
@@ -784,12 +735,9 @@ def simulated_annealing(
         temps = [entry[1] for entry in history]
         costs = [entry[2] for entry in history]
 
-        fig, (ax_temp, ax_cost) = plt.subplots(
-            2, 1, figsize=(10, 8), sharex=False, constrained_layout=True
-        )
+        _fig, (ax_temp, ax_cost) = plt.subplots(2, 1, figsize=(10, 8), sharex=False, constrained_layout=True)
 
-        ax_temp.plot(iterations, temps,
-                     drawstyle="steps-post", color="#1f77b4")
+        ax_temp.plot(iterations, temps, drawstyle="steps-post", color="#1f77b4")
         ax_temp.set_title("Temperature Schedule")
         ax_temp.set_xlabel("Iteration")
         ax_temp.set_ylabel("Temperature")
@@ -809,43 +757,36 @@ def simulated_annealing(
     )
 
 
-def run_demo(
-    seed: int | None = None, visualize: bool = True, random_initial: bool = False
-) -> SAResult:
+def run_demo(seed: int | None = None, visualize: bool = True, random_initial: bool = False) -> SAResult:
     """Convenience helper to run SA on the toy instance (Single Fork)."""
     params = make_toy_params()
     print("🚀 Running Single Fork Demo...")
     result = simulated_annealing(
-        params, 
-        seed=seed, 
+        params,
+        seed=seed,
         random_initial=random_initial,
-        show_plots=False # Disable plots for automated runs
+        show_plots=False,  # Disable plots for automated runs
     )
-    
+
     if visualize:
         from ev_fleet_routing.common.visualization import generate_dashboard
+
         generate_dashboard(result.best_solution, params, "solution_dashboard.html")
-        
+
     return result
 
 
-def run_double_fork_demo(
-    seed: int | None = None, visualize: bool = True, random_initial: bool = True
-) -> SAResult:
+def run_double_fork_demo(seed: int | None = None, visualize: bool = True, random_initial: bool = True) -> SAResult:
     """Convenience helper to run SA on the DOUBLE FORK instance."""
     params = make_double_fork_params()
     print("🚀 Running Double Fork Demo...")
-    result = simulated_annealing(
-        params, 
-        seed=seed, 
-        random_initial=random_initial,
-        show_plots=False
-    )
-    
+    result = simulated_annealing(params, seed=seed, random_initial=random_initial, show_plots=False)
+
     if visualize:
         from ev_fleet_routing.common.visualization import generate_dashboard
+
         generate_dashboard(result.best_solution, params, "double_fork_dashboard.html")
-        
+
     return result
 
 

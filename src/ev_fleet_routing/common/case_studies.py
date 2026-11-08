@@ -8,8 +8,8 @@ inputs, run optimizers, and export results tables automatically.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Dict, List
 
 from ev_fleet_routing.common.params import DoubleForkParams, SingleForkParams, make_double_fork_params, make_toy_params
 
@@ -31,7 +31,7 @@ class CaseStudy:
     description: str
     topology: str
     build_params: Callable[[], SingleForkParams]
-    inputs: Dict[str, str]
+    inputs: dict[str, str]
 
 
 def _build_single_baseline() -> SingleForkParams:
@@ -58,16 +58,14 @@ def _build_double_fork_high_demand() -> DoubleForkParams:
     params.m = 7
     params.battery_kwh = [45.0, 55.0, 62.0, 70.0, 80.0, 90.0, 95.0]
     params.soc0 = [0.65, 0.58, 0.52, 0.48, 0.45, 0.50, 0.40]
-    params.station_price = {
-        station: price * 1.15 for station, price in params.station_price.items()
-    }
+    params.station_price = {station: price * 1.15 for station, price in params.station_price.items()}
     params.station_plugs["S2"] = 2
     params.station_plugs["S5"] = 2
     params.validate()
     return params
 
 
-CASE_STUDIES: List[CaseStudy] = [
+CASE_STUDIES: list[CaseStudy] = [
     CaseStudy(
         case_id="double_baseline",
         name="Double Fork – Baseline",
@@ -184,7 +182,7 @@ def _build_double_sparse() -> DoubleForkParams:
     params.battery_kwh = [45.0, 55.0, 65.0, 75.0]
     params.soc0 = [0.60, 0.55, 0.50, 0.48]
     # All stations have only 1 plug
-    params.station_plugs = {station: 1 for station in params.station_plugs.keys()}
+    params.station_plugs = {station: 1 for station in params.station_plugs}
     params.validate()
     return params
 
@@ -206,9 +204,7 @@ def _build_double_premium() -> DoubleForkParams:
     params.battery_kwh = [55.0, 65.0, 75.0, 85.0]
     params.soc0 = [0.58, 0.52, 0.48, 0.45]
     # Increase all prices by 25%
-    params.station_price = {
-        station: price * 1.25 for station, price in params.station_price.items()
-    }
+    params.station_price = {station: price * 1.25 for station, price in params.station_price.items()}
     # Upgrade fast stations
     params.station_plugs["S2"] = 2
     params.station_plugs["S5"] = 2
@@ -224,6 +220,6 @@ def get_case_study(case_id: str) -> CaseStudy:
     raise KeyError(f"Unknown case study '{case_id}'. Available: {[c.case_id for c in CASE_STUDIES]}")
 
 
-def list_case_studies() -> List[CaseStudy]:
+def list_case_studies() -> list[CaseStudy]:
     """Ordered list for UI / scripts."""
     return CASE_STUDIES.copy()

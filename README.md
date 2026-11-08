@@ -239,6 +239,7 @@ params = make_toy_params()  # 5 EVs, 3 stations, fork network
 
 # Run any optimizer
 from algorithms.ga.genetic_algorithm import run_ga_double_fork_demo
+
 solution = run_ga_double_fork_demo()
 
 # Evaluate

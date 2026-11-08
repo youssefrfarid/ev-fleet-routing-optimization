@@ -9,37 +9,33 @@ to analyze parameter sensitivity and optimal tuning.
 from __future__ import annotations
 
 import json
-import sys
 import time
 from pathlib import Path
-from typing import Dict
 
 # Make repository root importable
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-from ev_fleet_routing.common.params import make_double_fork_params
+from ev_fleet_routing.algorithms.ga.genetic_algorithm import genetic_algorithm
+from ev_fleet_routing.algorithms.pso.particle_swarm import particle_swarm_optimization
+from ev_fleet_routing.algorithms.rl.rl_optimizer import rl_optimization
+from ev_fleet_routing.algorithms.sa.simulated_annealing import simulated_annealing
+from ev_fleet_routing.algorithms.tlbo.teaching_learning_optimization import tlbo
 from ev_fleet_routing.common.objectives import (
     FleetSolution,
     objective_makespan,
     objective_total_cost,
     objective_weighted,
 )
-from ev_fleet_routing.algorithms.pso.particle_swarm import particle_swarm_optimization
-from ev_fleet_routing.algorithms.sa.simulated_annealing import simulated_annealing
-from ev_fleet_routing.algorithms.ga.genetic_algorithm import genetic_algorithm
-from ev_fleet_routing.algorithms.tlbo.teaching_learning_optimization import tlbo
-from ev_fleet_routing.algorithms.rl.rl_optimizer import rl_optimization
+from ev_fleet_routing.common.params import make_double_fork_params
 
 OUTPUT_DIR = PROJECT_ROOT / "outputs" / "parameter_sensitivity"
 
 
-def _summarize_solution(solution: FleetSolution, runtime: float) -> Dict[str, float]:
+def _summarize_solution(solution: FleetSolution, runtime: float) -> dict[str, float]:
     """Aggregate performance metrics."""
     total_queue = sum(v.get_total_queue_time() for v in solution.vehicle_solutions)
     total_charging = sum(v.get_total_charging_time() for v in solution.vehicle_solutions)
-    total_energy = sum(
-        sum(v.charging_amounts.values()) for v in solution.vehicle_solutions
-    )
+    total_energy = sum(sum(v.charging_amounts.values()) for v in solution.vehicle_solutions)
     return {
         "weighted": float(objective_weighted(solution)),
         "makespan": float(objective_makespan(solution)),
@@ -85,27 +81,27 @@ RL_CONFIGS = {
 
 def run_parameter_sensitivity(seed: int = 42):
     """Run all algorithms with different parameter configurations on the same problem."""
-    
+
     # Use a standard double-fork problem
-    print("\n" + "="*80)
+    print("\n" + "=" * 80)
     print("🔬 Parameter Sensitivity Analysis")
-    print("="*80)
+    print("=" * 80)
     print("\nProblem: Double Fork with 5 vehicles (balanced configuration)")
     print(f"Seed: {seed}\n")
-    
+
     params = make_double_fork_params()
     params.m = 5
     params.battery_kwh = [40.0, 52.0, 63.0, 72.0, 80.0]
     params.soc0 = [0.62, 0.58, 0.54, 0.50, 0.47]
     params.validate()
-    
+
     results = {}
     total_start = time.time()
-    
+
     # SA Parameter Variations
-    print("\n" + "-"*80)
+    print("\n" + "-" * 80)
     print("🔥 SIMULATED ANNEALING - Parameter Variations")
-    print("-"*80)
+    print("-" * 80)
     results["SA"] = {}
     for config_name, config in SA_CONFIGS.items():
         print(f"\n  Testing {config_name}: {config}")
@@ -114,11 +110,11 @@ def run_parameter_sensitivity(seed: int = 42):
         runtime = time.time() - start
         results["SA"][config_name] = _summarize_solution(result.best_solution, runtime)
         print(f"  ✓ Fitness: {results['SA'][config_name]['weighted']:.2f}, Runtime: {runtime:.2f}s")
-    
+
     # GA Parameter Variations
-    print("\n" + "-"*80)
+    print("\n" + "-" * 80)
     print("🧬 GENETIC ALGORITHM - Parameter Variations")
-    print("-"*80)
+    print("-" * 80)
     results["GA"] = {}
     for config_name, config in GA_CONFIGS.items():
         print(f"\n  Testing {config_name}: {config}")
@@ -127,11 +123,11 @@ def run_parameter_sensitivity(seed: int = 42):
         runtime = time.time() - start
         results["GA"][config_name] = _summarize_solution(result.best_solution, runtime)
         print(f"  ✓ Fitness: {results['GA'][config_name]['weighted']:.2f}, Runtime: {runtime:.2f}s")
-    
+
     # PSO Parameter Variations
-    print("\n" + "-"*80)
+    print("\n" + "-" * 80)
     print("🐝 PARTICLE SWARM OPTIMIZATION - Parameter Variations")
-    print("-"*80)
+    print("-" * 80)
     results["PSO"] = {}
     for config_name, config in PSO_CONFIGS.items():
         print(f"\n  Testing {config_name}: {config}")
@@ -140,11 +136,11 @@ def run_parameter_sensitivity(seed: int = 42):
         runtime = time.time() - start
         results["PSO"][config_name] = _summarize_solution(result.best_solution, runtime)
         print(f"  ✓ Fitness: {results['PSO'][config_name]['weighted']:.2f}, Runtime: {runtime:.2f}s")
-    
+
     # TLBO Parameter Variations
-    print("\n" + "-"*80)
+    print("\n" + "-" * 80)
     print("📚 TEACHING-LEARNING BASED OPTIMIZATION - Parameter Variations")
-    print("-"*80)
+    print("-" * 80)
     results["TLBO"] = {}
     for config_name, config in TLBO_CONFIGS.items():
         print(f"\n  Testing {config_name}: {config}")
@@ -153,11 +149,11 @@ def run_parameter_sensitivity(seed: int = 42):
         runtime = time.time() - start
         results["TLBO"][config_name] = _summarize_solution(result.best_solution, runtime)
         print(f"  ✓ Fitness: {results['TLBO'][config_name]['weighted']:.2f}, Runtime: {runtime:.2f}s")
-    
+
     # RL Parameter Variations
-    print("\n" + "-"*80)
+    print("\n" + "-" * 80)
     print("🤖 REINFORCEMENT LEARNING - Parameter Variations")
-    print("-"*80)
+    print("-" * 80)
     results["RL"] = {}
     for config_name, config in RL_CONFIGS.items():
         print(f"\n  Testing {config_name}: {config}")
@@ -166,40 +162,45 @@ def run_parameter_sensitivity(seed: int = 42):
         runtime = time.time() - start
         results["RL"][config_name] = _summarize_solution(result.best_solution, runtime)
         print(f"  ✓ Fitness: {results['RL'][config_name]['weighted']:.2f}, Runtime: {runtime:.2f}s")
-    
+
     total_time = time.time() - total_start
-    
+
     # Save results
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     output_path = OUTPUT_DIR / "parameter_sensitivity_results.json"
     output_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
-    
+
     # Print summary
-    print("\n" + "="*80)
+    print("\n" + "=" * 80)
     print(f"📊 PARAMETER SENSITIVITY SUMMARY (Completed in {total_time:.2f}s)")
-    print("="*80)
-    print(f"\n{'Algorithm':<10} | {'Config':<15} | {'Weighted':>10} | {'Makespan':>10} | {'Cost':>10} | {'Runtime':>10}")
+    print("=" * 80)
+    print(
+        f"\n{'Algorithm':<10} | {'Config':<15} | {'Weighted':>10} | {'Makespan':>10} | {'Cost':>10} | {'Runtime':>10}"
+    )
     print("-" * 80)
-    
+
     for algo, configs in results.items():
         for config_name, metrics in configs.items():
-            print(f"{algo:<10} | {config_name:<15} | {metrics['weighted']:>10.2f} | {metrics['makespan']:>10.2f} | {metrics['cost']:>10.2f} | {metrics['runtime']:>10.2f}")
-    
+            print(
+                f"{algo:<10} | {config_name:<15} | {metrics['weighted']:>10.2f} | {metrics['makespan']:>10.2f} | {metrics['cost']:>10.2f} | {metrics['runtime']:>10.2f}"
+            )
+
     print(f"\n✅ Results saved to {output_path}")
-    print("="*80 + "\n")
-    
+    print("=" * 80 + "\n")
+
     # Find best configuration for each algorithm
     print("\n🏆 BEST CONFIGURATIONS PER ALGORITHM")
     print("-" * 80)
     for algo, configs in results.items():
-        best_config = min(configs.items(), key=lambda x: x[1]['weighted'])
+        best_config = min(configs.items(), key=lambda x: x[1]["weighted"])
         print(f"{algo:<10}: {best_config[0]:<15} (Fitness: {best_config[1]['weighted']:.2f})")
 
 
 if __name__ == "__main__":
     import argparse
+
     parser = argparse.ArgumentParser(description="Parameter sensitivity analysis")
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
     args = parser.parse_args()
-    
+
     run_parameter_sensitivity(seed=args.seed)

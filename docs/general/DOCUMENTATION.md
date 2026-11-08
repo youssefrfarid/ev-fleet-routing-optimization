@@ -113,6 +113,7 @@ Multi-Vehicle Electric Vehicle Fleet Routing and Charging Optimization system.
 **Usage**:
 ```python
 from simulation_gui import simulate_solution
+
 simulate_solution(solution, params)
 # Watch the solution execute in real-time!
 ```
@@ -131,22 +132,27 @@ simulate_solution(solution, params)
 ```python
 # 1. Load parameters
 from params import make_toy_params
+
 params = make_toy_params()
 
 # 2. Visualize problem
 from visualize_params import visualize_network
+
 visualize_network(params)
 
 # 3. Create/load solution
 from example_objectives import create_sample_solution
+
 solution = create_sample_solution()
 
 # 4. Evaluate
 from objectives import print_solution_summary
+
 print_solution_summary(solution)
 
 # 5. Visualize solution
 from visualize_objectives import visualize_solution
+
 visualize_solution(solution)
 ```
 

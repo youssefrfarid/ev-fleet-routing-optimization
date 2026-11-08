@@ -5,20 +5,19 @@ This script exercises the helper methods in `SingleForkParams` and the
 speed validation logic in `FleetSolution` to make sure imports and defaults
 work after the repository restructure.
 """
+
 from __future__ import annotations
 
-import sys
 from pathlib import Path
-from typing import Tuple
 
 # Allow running directly via `python scripts/test_speed_levels.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
+from ev_fleet_routing.common.objectives import FleetSolution, VehicleSolution
 from ev_fleet_routing.common.params import make_toy_params
-from ev_fleet_routing.common.objectives import VehicleSolution, FleetSolution
 
 
-def show_speed_bounds(edge: Tuple[str, str]) -> None:
+def show_speed_bounds(edge: tuple[str, str]) -> None:
     params = make_toy_params()
     min_speed, max_speed = params.get_edge_speed_bounds(edge)
     print("=" * 70)
@@ -27,7 +26,7 @@ def show_speed_bounds(edge: Tuple[str, str]) -> None:
     print(f"Edge {edge}: min {min_speed:.1f} km/h, max {max_speed:.1f} km/h\n")
 
 
-def time_energy_tradeoff(edge: Tuple[str, str]) -> None:
+def time_energy_tradeoff(edge: tuple[str, str]) -> None:
     params = make_toy_params()
     speeds = [60.0, 80.0, 100.0]
     print("=" * 70)
@@ -42,7 +41,7 @@ def time_energy_tradeoff(edge: Tuple[str, str]) -> None:
     print()
 
 
-def validate_speed_assignments(edge: Tuple[str, str]) -> None:
+def validate_speed_assignments(edge: tuple[str, str]) -> None:
     params = make_toy_params()
 
     # Valid speeds stay within the per-edge limits
@@ -90,7 +89,7 @@ def validate_speed_assignments(edge: Tuple[str, str]) -> None:
     print()
 
 
-def default_speed_fallback(edge: Tuple[str, str]) -> None:
+def default_speed_fallback(edge: tuple[str, str]) -> None:
     vs_default = VehicleSolution(
         vehicle_id=2,
         route=["A", "J", "S1", "S2", "M", "B"],

@@ -8,19 +8,18 @@ use in the final report.
 
 from __future__ import annotations
 
-import sys
 import csv
 import itertools
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Sequence
 
 # Allow running directly via `python algorithms/pso/pso_experiments.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+from ev_fleet_routing.algorithms.pso.particle_swarm import particle_swarm_optimization
 from ev_fleet_routing.common.objectives import objective_makespan, objective_total_cost, objective_weighted
 from ev_fleet_routing.common.params import SingleForkParams, make_double_fork_params, make_toy_params
-from ev_fleet_routing.algorithms.pso.particle_swarm import particle_swarm_optimization
 
 # Parameter grids (can be adjusted to taste)
 SWARM_SIZE_OPTIONS = [20, 40, 80]
@@ -76,11 +75,11 @@ CASE_STUDIES: Sequence[CaseStudy] = [
 
 
 def _record_result(
-    records: List[Dict[str, float]],
+    records: list[dict[str, float]],
     case_name: str,
-    config: Dict[str, float],
+    config: dict[str, float],
     seed: int,
-    metrics: Dict[str, float],
+    metrics: dict[str, float],
 ):
     row = {
         "case_name": case_name,
@@ -98,7 +97,7 @@ def _record_result(
     records.append(row)
 
 
-def _extract_metrics(result) -> Dict[str, float]:
+def _extract_metrics(result) -> dict[str, float]:
     solution = result.best_solution
     return {
         "weighted": float(objective_weighted(solution)),
@@ -108,9 +107,7 @@ def _extract_metrics(result) -> Dict[str, float]:
     }
 
 
-DEFAULT_OUTPUT_PATH = (
-    Path(__file__).resolve().parents[2] / "outputs" / "csv" / "pso_param_sweep_results.csv"
-)
+DEFAULT_OUTPUT_PATH = Path(__file__).resolve().parents[2] / "outputs" / "csv" / "pso_param_sweep_results.csv"
 
 
 def run_param_sweep(
@@ -128,7 +125,7 @@ def run_param_sweep(
             ITERATION_OPTIONS,
         )
     )
-    records: List[Dict[str, float]] = []
+    records: list[dict[str, float]] = []
 
     total_runs = len(CASE_STUDIES) * len(configs) * seeds_per_config
     run_counter = 0
@@ -169,7 +166,7 @@ def run_param_sweep(
     print(f"\nSaved {len(records)} experiment rows to {output_path}")
 
 
-def _write_csv(records: List[Dict[str, float]], output_file: Path) -> None:
+def _write_csv(records: list[dict[str, float]], output_file: Path) -> None:
     if not records:
         return
     output_file.parent.mkdir(parents=True, exist_ok=True)

@@ -3,12 +3,13 @@ visualize_comparison.py
 
 Generate comprehensive side-by-side comparison visualization for GA vs SA.
 """
+
 from __future__ import annotations
 
-import sys
-import numpy as np
 import webbrowser
 from pathlib import Path
+
+import numpy as np
 
 # Allow running as `python scripts/visualize_comparison.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +25,7 @@ from ev_fleet_routing.common.params import SingleForkParams
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PLOTS_DIR = PROJECT_ROOT / "outputs" / "plots"
 
+
 def create_comparison_visualization(
     sa_result,
     ga_result,
@@ -34,31 +36,31 @@ def create_comparison_visualization(
 ):
     """
     Create comprehensive HTML comparison visualization.
-    
+
     Args:
         sa_result: SAResult from simulated annealing
         ga_result: GAResult from genetic algorithm
         params: Problem parameters
         output_file: Output HTML filename
     """
-    
+
     sa_solution = sa_result.best_solution
     ga_solution = ga_result.best_solution
-    
+
     # Calculate all metrics
     sa_metrics = calculate_all_metrics(sa_solution, params)
     ga_metrics = calculate_all_metrics(ga_solution, params)
-    
+
     # Generate individual solution dashboards
     from ev_fleet_routing.common.visualization import generate_dashboard
-    
+
     sa_dashboard = PLOTS_DIR / "sa_solution_detail.html"
     ga_dashboard = PLOTS_DIR / "ga_solution_detail.html"
-    
+
     print("Generating individual solution dashboards...")
     generate_dashboard(sa_solution, params, sa_dashboard, "Simulated Annealing")
     generate_dashboard(ga_solution, params, ga_dashboard, "Genetic Algorithm")
-    
+
     # Generate HTML
     html_content = f"""
 <!DOCTYPE html>
@@ -95,21 +97,21 @@ def create_comparison_visualization(
             <div class="cards-grid">
                 <div class="card sa-card">
                     <div class="card-header">🔥 Simulated Annealing</div>
-                    <div class="metric-large">{sa_metrics['total_weighted']:.2f}</div>
+                    <div class="metric-large">{sa_metrics["total_weighted"]:.2f}</div>
                     <div class="metric-label">Total Weighted Objective</div>
                     <div class="metric-subtext">Lower is better</div>
                 </div>
                 
                 <div class="card ga-card">
                     <div class="card-header">🧬 Genetic Algorithm</div>
-                    <div class="metric-large">{ga_metrics['total_weighted']:.2f}</div>
+                    <div class="metric-large">{ga_metrics["total_weighted"]:.2f}</div>
                     <div class="metric-label">Total Weighted Objective</div>
                     <div class="metric-subtext">Lower is better</div>
                 </div>
                 
                 <div class="card improvement-card">
                     <div class="card-header">✨ Improvement</div>
-                    <div class="metric-large">{((sa_metrics['total_weighted'] - ga_metrics['total_weighted']) / sa_metrics['total_weighted'] * 100):.1f}%</div>
+                    <div class="metric-large">{((sa_metrics["total_weighted"] - ga_metrics["total_weighted"]) / sa_metrics["total_weighted"] * 100):.1f}%</div>
                     <div class="metric-label">GA Better Than SA</div>
                     <div class="metric-subtext">Significant improvement!</div>
                 </div>
@@ -132,44 +134,44 @@ def create_comparison_visualization(
                 <tbody>
                     <tr>
                         <td><strong>Total Weighted Objective</strong></td>
-                        <td class="sa-col">{sa_metrics['total_weighted']:.2f}</td>
-                        <td class="ga-col">{ga_metrics['total_weighted']:.2f}</td>
-                        <td class="{"pos-diff" if ga_metrics['total_weighted'] < sa_metrics['total_weighted'] else "neg-diff"}">{sa_metrics['total_weighted'] - ga_metrics['total_weighted']:.2f}</td>
-                        <td>{"🧬 GA" if ga_metrics['total_weighted'] < sa_metrics['total_weighted'] else "🔥 SA"}</td>
+                        <td class="sa-col">{sa_metrics["total_weighted"]:.2f}</td>
+                        <td class="ga-col">{ga_metrics["total_weighted"]:.2f}</td>
+                        <td class="{"pos-diff" if ga_metrics["total_weighted"] < sa_metrics["total_weighted"] else "neg-diff"}">{sa_metrics["total_weighted"] - ga_metrics["total_weighted"]:.2f}</td>
+                        <td>{"🧬 GA" if ga_metrics["total_weighted"] < sa_metrics["total_weighted"] else "🔥 SA"}</td>
                     </tr>
                     <tr>
                         <td>Makespan (minutes)</td>
-                        <td class="sa-col">{sa_metrics['makespan']:.2f}</td>
-                        <td class="ga-col">{ga_metrics['makespan']:.2f}</td>
-                        <td class="{"pos-diff" if ga_metrics['makespan'] < sa_metrics['makespan'] else "neg-diff"}">{sa_metrics['makespan'] - ga_metrics['makespan']:.2f}</td>
-                        <td>{"🧬 GA" if ga_metrics['makespan'] < sa_metrics['makespan'] else "🔥 SA"}</td>
+                        <td class="sa-col">{sa_metrics["makespan"]:.2f}</td>
+                        <td class="ga-col">{ga_metrics["makespan"]:.2f}</td>
+                        <td class="{"pos-diff" if ga_metrics["makespan"] < sa_metrics["makespan"] else "neg-diff"}">{sa_metrics["makespan"] - ga_metrics["makespan"]:.2f}</td>
+                        <td>{"🧬 GA" if ga_metrics["makespan"] < sa_metrics["makespan"] else "🔥 SA"}</td>
                     </tr>
                     <tr>
                         <td>Total Cost (EGP)</td>
-                        <td class="sa-col">{sa_metrics['total_cost']:.2f}</td>
-                        <td class="ga-col">{ga_metrics['total_cost']:.2f}</td>
-                        <td class="{"pos-diff" if ga_metrics['total_cost'] < sa_metrics['total_cost'] else "neg-diff"}">{sa_metrics['total_cost'] - ga_metrics['total_cost']:.2f}</td>
-                        <td>{"🧬 GA" if ga_metrics['total_cost'] < sa_metrics['total_cost'] else "🔥 SA"}</td>
+                        <td class="sa-col">{sa_metrics["total_cost"]:.2f}</td>
+                        <td class="ga-col">{ga_metrics["total_cost"]:.2f}</td>
+                        <td class="{"pos-diff" if ga_metrics["total_cost"] < sa_metrics["total_cost"] else "neg-diff"}">{sa_metrics["total_cost"] - ga_metrics["total_cost"]:.2f}</td>
+                        <td>{"🧬 GA" if ga_metrics["total_cost"] < sa_metrics["total_cost"] else "🔥 SA"}</td>
                     </tr>
                     <tr>
                         <td>Total Charging Time (min)</td>
-                        <td class="sa-col">{sa_metrics['total_charging_time']:.2f}</td>
-                        <td class="ga-col">{ga_metrics['total_charging_time']:.2f}</td>
-                        <td class="{"pos-diff" if ga_metrics['total_charging_time'] < sa_metrics['total_charging_time'] else "neg-diff"}">{sa_metrics['total_charging_time'] - ga_metrics['total_charging_time']:.2f}</td>
-                        <td>{"🧬 GA" if ga_metrics['total_charging_time'] < sa_metrics['total_charging_time'] else "🔥 SA"}</td>
+                        <td class="sa-col">{sa_metrics["total_charging_time"]:.2f}</td>
+                        <td class="ga-col">{ga_metrics["total_charging_time"]:.2f}</td>
+                        <td class="{"pos-diff" if ga_metrics["total_charging_time"] < sa_metrics["total_charging_time"] else "neg-diff"}">{sa_metrics["total_charging_time"] - ga_metrics["total_charging_time"]:.2f}</td>
+                        <td>{"🧬 GA" if ga_metrics["total_charging_time"] < sa_metrics["total_charging_time"] else "🔥 SA"}</td>
                     </tr>
                     <tr>
                         <td>Total Energy Charged (kWh)</td>
-                        <td class="sa-col">{sa_metrics['total_energy']:.2f}</td>
-                        <td class="ga-col">{ga_metrics['total_energy']:.2f}</td>
-                        <td class="{"pos-diff" if ga_metrics['total_energy'] < sa_metrics['total_energy'] else "neg-diff"}">{sa_metrics['total_energy'] - ga_metrics['total_energy']:.2f}</td>
-                        <td>{"🧬 GA" if ga_metrics['total_energy'] < sa_metrics['total_energy'] else "🔥 SA"}</td>
+                        <td class="sa-col">{sa_metrics["total_energy"]:.2f}</td>
+                        <td class="ga-col">{ga_metrics["total_energy"]:.2f}</td>
+                        <td class="{"pos-diff" if ga_metrics["total_energy"] < sa_metrics["total_energy"] else "neg-diff"}">{sa_metrics["total_energy"] - ga_metrics["total_energy"]:.2f}</td>
+                        <td>{"🧬 GA" if ga_metrics["total_energy"] < sa_metrics["total_energy"] else "🔥 SA"}</td>
                     </tr>
                     <tr>
                         <td>Average Speed (km/h)</td>
-                        <td class="sa-col">{sa_metrics['avg_speed']:.2f}</td>
-                        <td class="ga-col">{ga_metrics['avg_speed']:.2f}</td>
-                        <td>{abs(sa_metrics['avg_speed'] - ga_metrics['avg_speed']):.2f}</td>
+                        <td class="sa-col">{sa_metrics["avg_speed"]:.2f}</td>
+                        <td class="ga-col">{ga_metrics["avg_speed"]:.2f}</td>
+                        <td>{abs(sa_metrics["avg_speed"] - ga_metrics["avg_speed"]):.2f}</td>
                         <td>-</td>
                     </tr>
                     <tr>
@@ -241,7 +243,7 @@ def create_comparison_visualization(
 </body>
 </html>
 """
-    
+
     # Write to file
     output_path = Path(output_file).absolute()
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -249,198 +251,198 @@ def create_comparison_visualization(
     print(f"✅ Comparison visualization saved to: {output_file}")
     print(f"✅ SA dashboard saved to: {sa_dashboard}")
     print(f"✅ GA dashboard saved to: {ga_dashboard}")
-    
+
     return output_path
 
 
 def calculate_all_metrics(solution: FleetSolution, params: SingleForkParams) -> dict:
     """Calculate comprehensive metrics for a solution."""
-    
+
     makespan = objective_makespan(solution)
     total_cost = objective_total_cost(solution)
     total_weighted = objective_weighted(solution)
-    
+
     # Charging metrics
-    total_charging_time = sum(
-        vs.get_total_charging_time() for vs in solution.vehicle_solutions
-    )
-    
-    total_energy = sum(
-        sum(vs.charging_amounts.values()) for vs in solution.vehicle_solutions
-    )
-    
+    total_charging_time = sum(vs.get_total_charging_time() for vs in solution.vehicle_solutions)
+
+    total_energy = sum(sum(vs.charging_amounts.values()) for vs in solution.vehicle_solutions)
+
     # Speed metrics
     all_speeds = []
     for vs in solution.vehicle_solutions:
         if vs.speed_levels:
             all_speeds.extend(vs.speed_levels.values())
     avg_speed = np.mean(all_speeds) if all_speeds else 0.0
-    
+
     return {
-        'total_weighted': total_weighted,
-        'makespan': makespan,
-        'total_cost': total_cost,
-        'total_charging_time': total_charging_time,
-        'total_energy': total_energy,
-        'avg_speed': avg_speed,
+        "total_weighted": total_weighted,
+        "makespan": makespan,
+        "total_cost": total_cost,
+        "total_charging_time": total_charging_time,
+        "total_energy": total_energy,
+        "avg_speed": avg_speed,
     }
 
 
 def _generate_vehicle_comparison_html(sa_sol, ga_sol, params):
     """Generate per-vehicle comparison table."""
-    
+
     html = '<table class="vehicle-table"><thead><tr>'
-    html += '<th>Vehicle</th>'
-    html += '<th>Metric</th>'
+    html += "<th>Vehicle</th>"
+    html += "<th>Metric</th>"
     html += '<th class="sa-col">🔥 SA</th>'
     html += '<th class="ga-col">🧬 GA</th>'
-    html += '<th>Difference</th>'
-    html += '</tr></thead><tbody>'
-    
-    for i, (sa_vs, ga_vs) in enumerate(zip(sa_sol.vehicle_solutions, ga_sol.vehicle_solutions)):
+    html += "<th>Difference</th>"
+    html += "</tr></thead><tbody>"
+
+    for i, (sa_vs, ga_vs) in enumerate(zip(sa_sol.vehicle_solutions, ga_sol.vehicle_solutions, strict=True)):
         # Completion time
-        html += f'<tr><td rowspan="4"><strong>Vehicle {i+1}</strong><br>({params.battery_kwh[i]:.0f} kWh)</td>'
-        html += '<td>Completion Time</td>'
+        html += f'<tr><td rowspan="4"><strong>Vehicle {i + 1}</strong><br>({params.battery_kwh[i]:.0f} kWh)</td>'
+        html += "<td>Completion Time</td>"
         html += f'<td class="sa-col">{sa_vs.get_completion_time():.2f} min</td>'
         html += f'<td class="ga-col">{ga_vs.get_completion_time():.2f} min</td>'
-        html += f'<td>{sa_vs.get_completion_time() - ga_vs.get_completion_time():.2f}</td></tr>'
-        
+        html += f"<td>{sa_vs.get_completion_time() - ga_vs.get_completion_time():.2f}</td></tr>"
+
         # Charging cost
-        html += '<tr><td>Charging Cost</td>'
+        html += "<tr><td>Charging Cost</td>"
         html += f'<td class="sa-col">{sa_vs.get_total_charging_cost(params):.2f} EGP</td>'
         html += f'<td class="ga-col">{ga_vs.get_total_charging_cost(params):.2f} EGP</td>'
-        html += f'<td>{sa_vs.get_total_charging_cost(params) - ga_vs.get_total_charging_cost(params):.2f}</td></tr>'
-        
+        html += f"<td>{sa_vs.get_total_charging_cost(params) - ga_vs.get_total_charging_cost(params):.2f}</td></tr>"
+
         # Charging time
-        html += '<tr><td>Charging Time</td>'
+        html += "<tr><td>Charging Time</td>"
         html += f'<td class="sa-col">{sa_vs.get_total_charging_time():.2f} min</td>'
         html += f'<td class="ga-col">{ga_vs.get_total_charging_time():.2f} min</td>'
-        html += f'<td>{sa_vs.get_total_charging_time() - ga_vs.get_total_charging_time():.2f}</td></tr>'
-        
+        html += f"<td>{sa_vs.get_total_charging_time() - ga_vs.get_total_charging_time():.2f}</td></tr>"
+
         # Route
-        sa_route_str = ' → '.join(sa_vs.route)
-        ga_route_str = ' → '.join(ga_vs.route)
-        html += '<tr><td>Route</td>'
+        sa_route_str = " → ".join(sa_vs.route)
+        ga_route_str = " → ".join(ga_vs.route)
+        html += "<tr><td>Route</td>"
         html += f'<td class="sa-col route-cell">{sa_route_str}</td>'
         html += f'<td class="ga-col route-cell">{ga_route_str}</td>'
-        html += f'<td>{"✓ Same" if sa_vs.route == ga_vs.route else "✗ Different"}</td></tr>'
-    
-    html += '</tbody></table>'
+        html += f"<td>{'✓ Same' if sa_vs.route == ga_vs.route else '✗ Different'}</td></tr>"
+
+    html += "</tbody></table>"
     return html
 
 
 def _generate_route_comparison_html(sa_sol, ga_sol, params):
     """Generate route strategy comparison."""
-    
+
     # Count route types
     sa_routes = {}
     ga_routes = {}
-    
+
     for vs in sa_sol.vehicle_solutions:
         route_sig = tuple(vs.route)
         sa_routes[route_sig] = sa_routes.get(route_sig, 0) + 1
-    
+
     for vs in ga_sol.vehicle_solutions:
         route_sig = tuple(vs.route)
         ga_routes[route_sig] = ga_routes.get(route_sig, 0) + 1
-    
+
     html = '<div class="route-grid">'
     html += '<div class="route-card"><h3>🔥 SA Routes</h3><ul>'
     for route, count in sa_routes.items():
-        html += f'<li><strong>{" → ".join(route[:4])}...{route[-1]}</strong>: {count} vehicle(s)</li>'
-    html += '</ul></div>'
-    
+        html += f"<li><strong>{' → '.join(route[:4])}...{route[-1]}</strong>: {count} vehicle(s)</li>"
+    html += "</ul></div>"
+
     html += '<div class="route-card"><h3>🧬 GA Routes</h3><ul>'
     for route, count in ga_routes.items():
-        html += f'<li><strong>{" → ".join(route[:4])}...{route[-1]}</strong>: {count} vehicle(s)</li>'
-    html += '</ul></div>'
-    html += '</div>'
-    
+        html += f"<li><strong>{' → '.join(route[:4])}...{route[-1]}</strong>: {count} vehicle(s)</li>"
+    html += "</ul></div>"
+    html += "</div>"
+
     return html
 
 
-def _generate_key_differences_html(sa_metrics, ga_metrics, sa_sol, ga_sol, sa_execution_time=0.0, ga_execution_time=0.0):
+def _generate_key_differences_html(
+    sa_metrics, ga_metrics, sa_sol, ga_sol, sa_execution_time=0.0, ga_execution_time=0.0
+):
     """Generate key differences insights."""
-    
+
     html = '<div class="insights-grid">'
-    
+
     # Time efficiency
-    time_diff_pct = ((sa_metrics['makespan'] - ga_metrics['makespan']) / sa_metrics['makespan'] * 100)
+    time_diff_pct = (sa_metrics["makespan"] - ga_metrics["makespan"]) / sa_metrics["makespan"] * 100
     html += '<div class="insight-card">'
-    html += '<h3>⏱️ Time Efficiency</h3>'
-    html += f'<p>GA completes <strong>{abs(time_diff_pct):.1f}%</strong> '
-    html += f'{"faster" if time_diff_pct > 0 else "slower"} than SA</p>'
+    html += "<h3>⏱️ Time Efficiency</h3>"
+    html += f"<p>GA completes <strong>{abs(time_diff_pct):.1f}%</strong> "
+    html += f"{'faster' if time_diff_pct > 0 else 'slower'} than SA</p>"
     html += f'<p class="detail">Makespan: {ga_metrics["makespan"]:.1f} min vs {sa_metrics["makespan"]:.1f} min</p>'
-    html += '</div>'
-    
+    html += "</div>"
+
     # Cost efficiency
-    cost_diff_pct = ((sa_metrics['total_cost'] - ga_metrics['total_cost']) / sa_metrics['total_cost'] * 100)
+    cost_diff_pct = (sa_metrics["total_cost"] - ga_metrics["total_cost"]) / sa_metrics["total_cost"] * 100
     html += '<div class="insight-card">'
-    html += '<h3>💰 Cost Efficiency</h3>'
-    html += f'<p>GA saves <strong>{abs(cost_diff_pct):.1f}%</strong> on charging costs</p>'
+    html += "<h3>💰 Cost Efficiency</h3>"
+    html += f"<p>GA saves <strong>{abs(cost_diff_pct):.1f}%</strong> on charging costs</p>"
     html += f'<p class="detail">Cost: {ga_metrics["total_cost"]:.2f} EGP vs {sa_metrics["total_cost"]:.2f} EGP</p>'
-    html += '</div>'
-    
+    html += "</div>"
+
     # Energy usage
-    energy_diff = sa_metrics['total_energy'] - ga_metrics['total_energy']
+    energy_diff = sa_metrics["total_energy"] - ga_metrics["total_energy"]
     html += '<div class="insight-card">'
-    html += '<h3>⚡ Energy Usage</h3>'
-    html += f'<p>GA uses <strong>{abs(energy_diff):.1f} kWh</strong> '
-    html += f'{"less" if energy_diff > 0 else "more"} energy</p>'
+    html += "<h3>⚡ Energy Usage</h3>"
+    html += f"<p>GA uses <strong>{abs(energy_diff):.1f} kWh</strong> "
+    html += f"{'less' if energy_diff > 0 else 'more'} energy</p>"
     html += f'<p class="detail">Total: {ga_metrics["total_energy"]:.1f} kWh vs {sa_metrics["total_energy"]:.1f} kWh</p>'
-    html += '</div>'
-    
+    html += "</div>"
+
     # Speed strategy
     html += '<div class="insight-card">'
-    html += '<h3>🏎️ Speed Strategy</h3>'
-    html += f'<p>GA average speed: <strong>{ga_metrics["avg_speed"]:.1f} km/h</strong></p>'
-    html += f'<p>SA average speed: <strong>{sa_metrics["avg_speed"]:.1f} km/h</strong></p>'
+    html += "<h3>🏎️ Speed Strategy</h3>"
+    html += f"<p>GA average speed: <strong>{ga_metrics['avg_speed']:.1f} km/h</strong></p>"
+    html += f"<p>SA average speed: <strong>{sa_metrics['avg_speed']:.1f} km/h</strong></p>"
     html += f'<p class="detail">{"GA drives faster" if ga_metrics["avg_speed"] > sa_metrics["avg_speed"] else "SA drives faster"}</p>'
-    html += '</div>'
-    
+    html += "</div>"
+
     # Execution time
     html += '<div class="insight-card">'
-    html += '<h3>⏱️ Execution Time</h3>'
+    html += "<h3>⏱️ Execution Time</h3>"
     if sa_execution_time > 0 and ga_execution_time > 0:
         if sa_execution_time < ga_execution_time:
             speedup = ga_execution_time / sa_execution_time
-            html += f'<p>SA completed <strong>{speedup:.2f}x faster</strong></p>'
+            html += f"<p>SA completed <strong>{speedup:.2f}x faster</strong></p>"
             html += f'<p class="detail">{sa_execution_time:.2f}s vs {ga_execution_time:.2f}s</p>'
         else:
             speedup = sa_execution_time / ga_execution_time
-            html += f'<p>GA completed <strong>{speedup:.2f}x faster</strong></p>'
+            html += f"<p>GA completed <strong>{speedup:.2f}x faster</strong></p>"
             html += f'<p class="detail">{ga_execution_time:.2f}s vs {sa_execution_time:.2f}s</p>'
     else:
-        html += '<p>Run comparison to see execution times</p>'
-    html += '</div>'
-    
-    html += '</div>'
+        html += "<p>Run comparison to see execution times</p>"
+    html += "</div>"
+
+    html += "</div>"
     return html
 
 
 def _get_convergence_chart_js(sa_result, ga_result):
     """Generate JavaScript for convergence comparison chart."""
-    
+
     # SA data - sample for performance if too many points
     sa_iterations = [h[0] for h in sa_result.history]
     sa_costs = [h[2] for h in sa_result.history]
-    
+
     # Sample SA data if too many points
     if len(sa_iterations) > 500:
         step = len(sa_iterations) // 500
         sa_iterations = sa_iterations[::step]
         sa_costs = sa_costs[::step]
-    
+
     # GA data
     ga_generations = [h[0] for h in ga_result.history]
     ga_fitness = [h[1] for h in ga_result.history]  # best fitness
-    
+
     # Format data for Chart.js
-    sa_data_points = [{"x": x, "y": y} for x, y in zip(sa_iterations, sa_costs)]
-    ga_data_points = [{"x": g * 60, "y": f} for g, f in zip(ga_generations, ga_fitness)]  # Scale to match SA
-    
+    sa_data_points = [{"x": x, "y": y} for x, y in zip(sa_iterations, sa_costs, strict=True)]
+    ga_data_points = [
+        {"x": g * 60, "y": f} for g, f in zip(ga_generations, ga_fitness, strict=True)
+    ]  # Scale to match SA
+
     import json
-    
+
     return f"""
 const ctx = document.getElementById('convergenceChart').getContext('2d');
 new Chart(ctx, {{
@@ -763,11 +765,12 @@ if __name__ == "__main__":
     sa_result, ga_result, sa_time, ga_time = compare_algorithms_double_fork(seed=42, verbose=False)
 
     from ev_fleet_routing.common.params import make_double_fork_params
+
     params = make_double_fork_params()
 
     output_file = create_comparison_visualization(sa_result, ga_result, params, sa_time, ga_time)
 
     # Auto-open in browser
     print("\nOpening comparison in your default browser...")
-    webbrowser.open(f'file://{output_file.absolute()}')
+    webbrowser.open(f"file://{output_file.absolute()}")
     print("Done!")

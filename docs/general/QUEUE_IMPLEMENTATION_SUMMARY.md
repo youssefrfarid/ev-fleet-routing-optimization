@@ -18,9 +18,9 @@ class VehicleSolution:
 **Usage**:
 ```python
 # Vehicle arrives at S1 at 27 min, but waits until 30 min to start charging
-charging_start_times={'S1': 30}
-arrival_times={'S1': 27}
-departure_times={'S1': 42}  # Finishes charging at 42
+charging_start_times = {"S1": 30}
+arrival_times = {"S1": 27}
+departure_times = {"S1": 42}  # Finishes charging at 42
 
 # Queue wait: 30 - 27 = 3 minutes
 # Charging time: 42 - 30 = 12 minutes
@@ -96,8 +96,8 @@ def process_station_queues(solution: FleetSolution, params: SingleForkParams):
 # Create solution with only arrival times and charging amounts
 v1 = VehicleSolution(
     vehicle_id=0,
-    arrival_times={'S1': 20},
-    charging_amounts={'S1': 15.0},
+    arrival_times={"S1": 20},
+    charging_amounts={"S1": 15.0},
     # Don't specify charging_start_times or exact departure_times
 )
 
@@ -137,10 +137,10 @@ def _check_station_capacity(self, verbose: bool) -> bool:
         charging_start = vs.charging_start_times[station]  # Queue-aware
     else:
         charging_start = vs.arrival_times.get(station, 0.0)  # Backward compatible
-    
+
     # Track plug occupation (charging period only, not queue wait)
     events.append((charging_start, 1, vs.vehicle_id))  # Plug occupied
-    events.append((departure, -1, vs.vehicle_id))      # Plug freed
+    events.append((departure, -1, vs.vehicle_id))  # Plug freed
 ```
 
 **Key Fix**: Departures processed before arrivals at same time
@@ -214,9 +214,9 @@ Total charging time: 85.0 minutes (actual plugged-in time, not including queue)
 ### Pattern 1: Manual Queue Specification (Full Control)
 ```python
 v1 = VehicleSolution(
-    arrival_times={'S1': 20},
-    charging_start_times={'S1': 25},  # Explicit 5 min wait
-    departure_times={'S1': 40},
+    arrival_times={"S1": 20},
+    charging_start_times={"S1": 25},  # Explicit 5 min wait
+    departure_times={"S1": 40},
     # ...
 )
 ```
@@ -225,8 +225,8 @@ v1 = VehicleSolution(
 ```python
 # Step 1: Create solution with basic info
 v1 = VehicleSolution(
-    arrival_times={'S1': 20},
-    charging_amounts={'S1': 15.0},
+    arrival_times={"S1": 20},
+    charging_amounts={"S1": 15.0},
     # No need to specify charging_start_times
 )
 
@@ -238,8 +238,8 @@ solution = process_station_queues(solution, params)
 ### Pattern 3: Backward Compatible (No Queue Tracking)
 ```python
 v1 = VehicleSolution(
-    arrival_times={'S1': 20},
-    departure_times={'S1': 35},
+    arrival_times={"S1": 20},
+    departure_times={"S1": 35},
     charging_start_times=None,  # Or omit
     # Assumes charging starts immediately at arrival
 )

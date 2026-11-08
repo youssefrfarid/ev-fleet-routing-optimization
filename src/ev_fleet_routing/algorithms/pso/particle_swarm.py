@@ -15,13 +15,12 @@ Highlights:
 
 from __future__ import annotations
 
-import sys
 import math
 import random
 import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -29,14 +28,8 @@ import numpy as np
 # Allow running directly via `python algorithms/pso/particle_swarm.py`
 PROJECT_ROOT = Path.cwd()
 
-from ev_fleet_routing.common.objectives import (
-    FleetSolution,
-    objective_makespan,
-    objective_total_cost,
-    objective_weighted,
-    process_station_queues,
-)
-from ev_fleet_routing.common.params import SingleForkParams, make_double_fork_params, make_toy_params
+import itertools
+
 from ev_fleet_routing.algorithms.sa.simulated_annealing import (
     VehiclePlan,
     _ensure_speed_defaults,
@@ -52,6 +45,14 @@ from ev_fleet_routing.algorithms.sa.simulated_annealing import (
     _repair_plans_for_reason,
     build_solution_from_plans,
 )
+from ev_fleet_routing.common.objectives import (
+    FleetSolution,
+    objective_makespan,
+    objective_total_cost,
+    objective_weighted,
+    process_station_queues,
+)
+from ev_fleet_routing.common.params import SingleForkParams, make_double_fork_params, make_toy_params
 
 # Large penalty applied to infeasible particles
 INFEASIBLE_PENALTY = 1e9
@@ -61,25 +62,22 @@ INFEASIBLE_PENALTY = 1e9
 class Particle:
     """Represents a PSO particle (fleet configuration + velocity state)."""
 
-    plans: List[VehiclePlan]
+    plans: list[VehiclePlan]
     # Velocity can hold numeric deltas (speed/charge) or swap sequences for routes.
-    velocity: Dict[Tuple, object] = field(default_factory=dict)
-    best_plans: List[VehiclePlan] = field(default_factory=list)
+    velocity: dict[tuple, object] = field(default_factory=dict)
+    best_plans: list[VehiclePlan] = field(default_factory=list)
     best_cost: float = math.inf
 
-    def copy(self) -> "Particle":
+    def copy(self) -> Particle:
         """Deep copy particle state."""
         return Particle(
             plans=[plan.copy() for plan in self.plans],
-            velocity={
-                key: (list(val) if isinstance(val, list) else val)
-                for key, val in self.velocity.items()
-            },
+            velocity={key: (list(val) if isinstance(val, list) else val) for key, val in self.velocity.items()},
             best_plans=[plan.copy() for plan in self.best_plans],
             best_cost=self.best_cost,
         )
 
-    def clone_plans(self) -> List[VehiclePlan]:
+    def clone_plans(self) -> list[VehiclePlan]:
         """Return deep copies of the particle's plans."""
         return [plan.copy() for plan in self.plans]
 
@@ -90,13 +88,14 @@ class PSOResult:
 
     best_solution: FleetSolution
     best_cost: float
-    history: List[Tuple[int, float, float, float]] = field(default_factory=list)
+    history: list[tuple[int, float, float, float]] = field(default_factory=list)
     runtime_seconds: float = 0.0
 
 
 # ============================================================================
 # Helper Functions
 # ============================================================================
+
 
 def evaluate_plans(
     plans: Sequence[VehiclePlan],
@@ -119,13 +118,13 @@ def _routes_compatible(a: Sequence[str], b: Sequence[str]) -> bool:
     return len(a) == len(b) and sorted(a) == sorted(b)
 
 
-def _subtract_permutations(target: Sequence[str], source: Sequence[str]) -> List[Tuple[int, int]]:
+def _subtract_permutations(target: Sequence[str], source: Sequence[str]) -> list[tuple[int, int]]:
     """Return the swap sequence that transforms source into target."""
     if not _routes_compatible(target, source):
         return []
 
     working = list(source)
-    swaps: List[Tuple[int, int]] = []
+    swaps: list[tuple[int, int]] = []
     for i, desired in enumerate(target):
         if working[i] == desired:
             continue
@@ -138,7 +137,7 @@ def _subtract_permutations(target: Sequence[str], source: Sequence[str]) -> List
     return swaps
 
 
-def _scale_velocity_swaps(velocity: Sequence[Tuple[int, int]], scalar: float) -> List[Tuple[int, int]]:
+def _scale_velocity_swaps(velocity: Sequence[tuple[int, int]], scalar: float) -> list[tuple[int, int]]:
     """Reduce a swap sequence length according to the scalar (as in Tut 7)."""
     if scalar <= 0 or not velocity:
         return []
@@ -146,7 +145,7 @@ def _scale_velocity_swaps(velocity: Sequence[Tuple[int, int]], scalar: float) ->
     return list(velocity[:k])
 
 
-def _apply_velocity_swaps(route: Sequence[str], velocity: Sequence[Tuple[int, int]]) -> List[str]:
+def _apply_velocity_swaps(route: Sequence[str], velocity: Sequence[tuple[int, int]]) -> list[str]:
     """Apply swap operations sequentially to a route."""
     perm = list(route)
     for i, j in velocity:
@@ -158,23 +157,23 @@ def _apply_velocity_swaps(route: Sequence[str], velocity: Sequence[Tuple[int, in
 
 def _route_edges_valid(route: Sequence[str], params: SingleForkParams) -> bool:
     """Check that every consecutive edge on the route exists in the network."""
-    edges = list(zip(route[:-1], route[1:]))
+    edges = list(itertools.pairwise(route))
     return all(edge in params.edges_time_min for edge in edges)
 
 
 def create_initial_swarm(
     params: SingleForkParams,
     swarm_size: int,
-    rng: Optional[random.Random] = None,
+    rng: random.Random | None = None,
     objective_fn: Callable = objective_weighted,
-) -> List[Particle]:
+) -> list[Particle]:
     """
     Build the initial swarm by sampling feasible VehiclePlan configurations.
     """
     if rng is None:
         rng = random.Random()
 
-    swarm: List[Particle] = []
+    swarm: list[Particle] = []
     for _ in range(swarm_size):
         base_plans = [plan.copy() for plan in _generate_random_initial_plans(params, rng)]
         cost = evaluate_plans(base_plans, params, objective_fn)
@@ -186,7 +185,7 @@ def create_initial_swarm(
 
 
 def _attempt_repair(
-    plans: List[VehiclePlan],
+    plans: list[VehiclePlan],
     params: SingleForkParams,
     rng: random.Random,
     max_attempts: int = 3,
@@ -241,7 +240,7 @@ def update_particle(
             v_personal = _subtract_permutations(personal_route, current_route)
             v_global = _subtract_permutations(global_route, current_route)
             r1, r2 = rng.random(), rng.random()
-            v_new_route: List[Tuple[int, int]] = (
+            v_new_route: list[tuple[int, int]] = (
                 _scale_velocity_swaps(v_old_route, w)
                 + _scale_velocity_swaps(v_personal, c1 * r1)
                 + _scale_velocity_swaps(v_global, c2 * r2)
@@ -256,26 +255,18 @@ def update_particle(
         if route_updated:
             _ensure_speed_defaults(plan, params)
 
-        edges = list(zip(plan.route[:-1], plan.route[1:]))
+        edges = list(zip(plan.route[:-1], plan.route[1:], strict=True))
         for edge in edges:
             min_speed, max_speed = params.get_edge_speed_bounds(edge)
             current_speed = plan.speed_levels.get(edge, params.speed_reference)
 
-            personal_speed = personal_lookup.get(vehicle_id, plan).speed_levels.get(
-                edge, current_speed
-            )
-            global_speed = global_lookup.get(vehicle_id, plan).speed_levels.get(
-                edge, current_speed
-            )
+            personal_speed = personal_lookup.get(vehicle_id, plan).speed_levels.get(edge, current_speed)
+            global_speed = global_lookup.get(vehicle_id, plan).speed_levels.get(edge, current_speed)
 
             key = ("speed", edge)
             v_old = particle.velocity.get(key, 0.0)
             r1, r2 = rng.random(), rng.random()
-            v_new = (
-                w * v_old
-                + c1 * r1 * (personal_speed - current_speed)
-                + c2 * r2 * (global_speed - current_speed)
-            )
+            v_new = w * v_old + c1 * r1 * (personal_speed - current_speed) + c2 * r2 * (global_speed - current_speed)
             particle.velocity[key] = v_new
 
             new_speed = current_speed + v_new
@@ -286,19 +277,13 @@ def update_particle(
         for station in stations_on_route:
             key = ("charge", vehicle_id, station)
             current_charge = plan.charging_amounts.get(station, 0.0)
-            personal_charge = personal_lookup.get(vehicle_id, plan).charging_amounts.get(
-                station, current_charge
-            )
-            global_charge = global_lookup.get(vehicle_id, plan).charging_amounts.get(
-                station, current_charge
-            )
+            personal_charge = personal_lookup.get(vehicle_id, plan).charging_amounts.get(station, current_charge)
+            global_charge = global_lookup.get(vehicle_id, plan).charging_amounts.get(station, current_charge)
 
             v_old = particle.velocity.get(key, 0.0)
             r1, r2 = rng.random(), rng.random()
             v_new = (
-                w * v_old
-                + c1 * r1 * (personal_charge - current_charge)
-                + c2 * r2 * (global_charge - current_charge)
+                w * v_old + c1 * r1 * (personal_charge - current_charge) + c2 * r2 * (global_charge - current_charge)
             )
             particle.velocity[key] = v_new
 
@@ -367,6 +352,7 @@ def update_particle(
 # Main PSO Optimizer
 # ============================================================================
 
+
 def particle_swarm_optimization(
     params: SingleForkParams,
     *,
@@ -377,7 +363,7 @@ def particle_swarm_optimization(
     c2: float = 1.7,
     use_adaptive_weight: bool = True,
     objective_fn: Callable = objective_weighted,
-    seed: Optional[int] = None,
+    seed: int | None = None,
     verbose: bool = True,
     show_plots: bool = True,
     plot_file: str | Path | None = None,
@@ -400,7 +386,7 @@ def particle_swarm_optimization(
     swarm = create_initial_swarm(params, swarm_size, rng, objective_fn)
 
     global_best_cost = math.inf
-    global_best_plans: List[VehiclePlan] = []
+    global_best_plans: list[VehiclePlan] = []
     w_current = w
 
     for particle in swarm:
@@ -408,7 +394,7 @@ def particle_swarm_optimization(
             global_best_cost = particle.best_cost
             global_best_plans = particle.clone_plans()
 
-    history: List[Tuple[int, float, float, float]] = []
+    history: list[tuple[int, float, float, float]] = []
     t0 = time.time()
 
     for iteration in range(max_iterations):
@@ -440,10 +426,7 @@ def particle_swarm_optimization(
         history.append((iteration, global_best_cost, avg_cost, worst_cost))
 
         if verbose and (iteration % 10 == 0 or iteration == max_iterations - 1):
-            print(
-                f"[PSO] Iteration {iteration:04d} | Best: {global_best_cost:.3f} | "
-                f"Avg: {avg_cost:.3f}"
-            )
+            print(f"[PSO] Iteration {iteration:04d} | Best: {global_best_cost:.3f} | Avg: {avg_cost:.3f}")
 
     runtime = time.time() - t0
 
@@ -473,7 +456,7 @@ def particle_swarm_optimization(
 
 
 def _plot_convergence(
-    history: List[Tuple[int, float, float, float]],
+    history: list[tuple[int, float, float, float]],
     output_file: str | Path | None = None,
     show_plot: bool = True,
 ) -> None:
@@ -506,9 +489,8 @@ def _plot_convergence(
 # Demo Helpers
 # ============================================================================
 
-def _resolve_plot_path(
-    default_filename: str, override: str | Path | None, enabled: bool
-) -> Path | None:
+
+def _resolve_plot_path(default_filename: str, override: str | Path | None, enabled: bool) -> Path | None:
     """Return the plot path if saving is enabled."""
     if not enabled:
         return None
@@ -534,9 +516,7 @@ def run_pso_single_fork_demo(
         plot_file: Optional override for the saved plot path
     """
     params = make_toy_params()
-    plot_path = _resolve_plot_path(
-        "pso_single_fork_convergence.png", plot_file, save_plot
-    )
+    plot_path = _resolve_plot_path("pso_single_fork_convergence.png", plot_file, save_plot)
     result = particle_swarm_optimization(
         params,
         swarm_size=40,
@@ -580,9 +560,7 @@ def run_pso_double_fork_demo(
         plot_file: Optional override for the figure path
     """
     params = make_double_fork_params()
-    plot_path = _resolve_plot_path(
-        "pso_double_fork_convergence.png", plot_file, save_plot
-    )
+    plot_path = _resolve_plot_path("pso_double_fork_convergence.png", plot_file, save_plot)
     result = particle_swarm_optimization(
         params,
         swarm_size=40,

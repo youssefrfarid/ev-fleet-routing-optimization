@@ -9,21 +9,19 @@ existing particle_swarm.py implementation and only toggles the
 
 from __future__ import annotations
 
-import sys
 import argparse
 import csv
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Tuple
 
 import matplotlib.pyplot as plt
 
 # Allow running directly via `python algorithms/pso/compare_weights.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-from ev_fleet_routing.common.params import SingleForkParams, make_double_fork_params
 from ev_fleet_routing.algorithms.pso.particle_swarm import PSOResult, particle_swarm_optimization
+from ev_fleet_routing.common.params import SingleForkParams, make_double_fork_params
 
 
 @dataclass
@@ -33,7 +31,7 @@ class RunOutcome:
     label: str
     result: PSOResult
     runtime: float
-    best_history: List[float]
+    best_history: list[float]
     iterations_to_converge: int
 
     @property
@@ -42,15 +40,15 @@ class RunOutcome:
         return self.best_history[-1] if self.best_history else float("inf")
 
     @property
-    def best_routes(self) -> List[Tuple[int, List[str]]]:
+    def best_routes(self) -> list[tuple[int, list[str]]]:
         """Route per vehicle from the best solution."""
-        routes: List[Tuple[int, List[str]]] = []
+        routes: list[tuple[int, list[str]]] = []
         for vehicle_solution in self.result.best_solution.vehicle_solutions:
             routes.append((vehicle_solution.vehicle_id, list(vehicle_solution.route)))
         return routes
 
 
-def _iterations_to_converge(best_history: List[float], tol: float = 1e-3) -> int:
+def _iterations_to_converge(best_history: list[float], tol: float = 1e-3) -> int:
     """
     Return iterations needed until the last improvement.
 
@@ -104,9 +102,7 @@ def _run_pso(
     )
 
 
-def _save_history_csv(
-    static_run: RunOutcome, adaptive_run: RunOutcome, output_file: Path
-) -> None:
+def _save_history_csv(static_run: RunOutcome, adaptive_run: RunOutcome, output_file: Path) -> None:
     """Persist best-so-far fitness per iteration for both runs."""
     output_file.parent.mkdir(parents=True, exist_ok=True)
     max_len = max(len(static_run.best_history), len(adaptive_run.best_history))
@@ -162,9 +158,7 @@ def _plot_convergence(
 def _print_summary(static_run: RunOutcome, adaptive_run: RunOutcome) -> None:
     """Print side-by-side comparison of key metrics."""
     print("\n=== PSO Inertia Weight Comparison (route update focus) ===")
-    print(
-        f"{'Mode':<18} | {'Final best':>12} | {'Iter to converge':>17} | {'Runtime (s)':>11}"
-    )
+    print(f"{'Mode':<18} | {'Final best':>12} | {'Iter to converge':>17} | {'Runtime (s)':>11}")
     print("-" * 68)
     print(
         f"{'Static inertia':<18} | {static_run.final_best:>12.3f} | {static_run.iterations_to_converge:>17} | {static_run.runtime:>11.2f}"
@@ -184,13 +178,16 @@ def _print_summary(static_run: RunOutcome, adaptive_run: RunOutcome) -> None:
     print()
 
 
+DEFAULT_PLOT_FILE = PROJECT_ROOT / "outputs" / "plots" / "pso_inertia_weight_history_plot.png"
+
+
 def compare_inertia_weights(
     *,
     seed: int = 42,
     swarm_size: int = 40,
     max_iterations: int = 150,
     plot: bool = True,
-    plot_file: Path | None = Path(__file__).resolve().parents[2] / "outputs" / "plots" / "pso_inertia_weight_history_plot.png",
+    plot_file: Path | None = DEFAULT_PLOT_FILE,
     history_csv: Path | None = None,
     params: SingleForkParams | None = None,
 ) -> tuple[RunOutcome, RunOutcome]:
@@ -240,11 +237,11 @@ def compare_inertia_weights(
     return static_run, adaptive_run
 
 
-def _load_history_csv(csv_path: Path) -> tuple[List[int], List[float], List[float]]:
+def _load_history_csv(csv_path: Path) -> tuple[list[int], list[float], list[float]]:
     """Load per-iteration best fitness curves from a saved CSV."""
-    iterations: List[int] = []
-    static_vals: List[float] = []
-    adaptive_vals: List[float] = []
+    iterations: list[int] = []
+    static_vals: list[float] = []
+    adaptive_vals: list[float] = []
     with csv_path.open(newline="") as f:
         reader = csv.DictReader(f)
         for row in reader:
@@ -287,10 +284,7 @@ def plot_history_from_csv(
 
 def _build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description=(
-            "Compare PSO runs using static vs adaptive inertia weights "
-            "(route update component unchanged)."
-        )
+        description=("Compare PSO runs using static vs adaptive inertia weights (route update component unchanged).")
     )
     parser.add_argument("--seed", type=int, default=42, help="Random seed used for both runs.")
     parser.add_argument("--swarm-size", type=int, default=40, help="Number of particles.")

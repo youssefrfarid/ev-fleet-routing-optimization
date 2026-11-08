@@ -89,9 +89,9 @@ Each individual in the population is a **fleet configuration** (`List[VehiclePla
 @dataclass
 class VehiclePlan:
     vehicle_id: int
-    route: List[str]                      # e.g., ["A", "J1", "S1", "S2", "M1", ...]
-    charging_amounts: Dict[str, float]    # e.g., {"S1": 15.2, "S4": 22.8}
-    speed_levels: Dict[Edge, float]       # e.g., {("A","J1"): 75.3, ...}
+    route: List[str]  # e.g., ["A", "J1", "S1", "S2", "M1", ...]
+    charging_amounts: Dict[str, float]  # e.g., {"S1": 15.2, "S4": 22.8}
+    speed_levels: Dict[Edge, float]  # e.g., {("A","J1"): 75.3, ...}
 ```
 
 **Why this representation?**
@@ -167,27 +167,27 @@ def crossover_fleet(parent1, parent2, params, rng):
 ```python
 def crossover_vehicle(plan1, plan2, params, rng):
     child = plan1.copy()
-    
+
     # Route: Inherit from one parent
     if rng.random() < 0.5:
         child.route = plan2.route
-    
+
     # Charging: BLEND if same route
     if plan1.route == plan2.route:
         for station in all_stations:
             amt1 = plan1.charging_amounts.get(station, 0)
             amt2 = plan2.charging_amounts.get(station, 0)
             weight = rng.random()
-            child.charging_amounts[station] = weight * amt1 + (1-weight) * amt2
-    
+            child.charging_amounts[station] = weight * amt1 + (1 - weight) * amt2
+
     # Speed: BLEND if same route
     if plan1.route == plan2.route:
         for edge in route_edges:
             speed1 = plan1.speed_levels.get(edge, 80.0)
             speed2 = plan2.speed_levels.get(edge, 80.0)
             weight = rng.random()
-            child.speed_levels[edge] = weight * speed1 + (1-weight) * speed2
-    
+            child.speed_levels[edge] = weight * speed1 + (1 - weight) * speed2
+
     return child
 ```
 
@@ -439,12 +439,7 @@ from params import make_double_fork_params
 params = make_double_fork_params()
 
 # Run GA
-result = genetic_algorithm(
-    params,
-    pop_size=60,
-    num_generations=150,
-    seed=42
-)
+result = genetic_algorithm(params, pop_size=60, num_generations=150, seed=42)
 
 # Check results
 print(f"Best fitness: {result.best_fitness:.2f}")
@@ -457,13 +452,13 @@ print(f"Feasible: {result.best_solution.is_feasible()}")
 # Larger population for more exploration
 result = genetic_algorithm(
     params,
-    pop_size=100,         # More individuals
-    num_generations=200,   # More time to evolve
-    elite_size=5,          # Preserve more elites
-    tournament_size=6,     # Higher selection pressure
-    mutation_rate=0.20,    # More mutations
-    crossover_rate=0.85,   # More crossover
-    seed=42
+    pop_size=100,  # More individuals
+    num_generations=200,  # More time to evolve
+    elite_size=5,  # Preserve more elites
+    tournament_size=6,  # Higher selection pressure
+    mutation_rate=0.20,  # More mutations
+    crossover_rate=0.85,  # More crossover
+    seed=42,
 )
 ```
 

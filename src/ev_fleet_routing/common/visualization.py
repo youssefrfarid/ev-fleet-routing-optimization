@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 visualization.py - Shared visualization module for EV fleet optimization
 
@@ -23,117 +22,117 @@ from ev_fleet_routing.common.params import SingleForkParams
 
 
 def generate_dashboard(
-    solution: FleetSolution, 
-    params: SingleForkParams, 
+    solution: FleetSolution,
+    params: SingleForkParams,
     output_file: str = "solution_dashboard.html",
-    algorithm_name: str = "Optimization"
+    algorithm_name: str = "Optimization",
 ) -> Path:
     """
     Generate interactive HTML dashboard for any optimization solution.
-    
+
     Args:
         solution: Fleet solution from any algorithm
         params: Problem parameters
         output_file: Output HTML filename
         algorithm_name: Name of algorithm used (e.g., "Simulated Annealing")
-    
+
     Returns:
         Path to generated HTML file
     """
-    
+
     # Extract vehicle data
     vehicles_data = []
     for vs in solution.vehicle_solutions:
         vehicle = {
-            'id': vs.vehicle_id,
-            'route': vs.route,
-            'route_text': ' → '.join(vs.route),
-            'completion_time': vs.get_completion_time(),
-            'total_cost': vs.get_total_charging_cost(params),
-            'charging_time': vs.get_total_charging_time(),
-            'queue_time': vs.get_total_queue_time(),
-            'charging_stations': vs.charging_stations,
-            'charging_amounts': vs.charging_amounts,
-            'speeds': {f"{u}→{v}": vs.get_speed_level((u, v)) for u, v in zip(vs.route[:-1], vs.route[1:])},
-            'arrival_times': vs.arrival_times,
-            'departure_times': vs.departure_times,
+            "id": vs.vehicle_id,
+            "route": vs.route,
+            "route_text": " → ".join(vs.route),
+            "completion_time": vs.get_completion_time(),
+            "total_cost": vs.get_total_charging_cost(params),
+            "charging_time": vs.get_total_charging_time(),
+            "queue_time": vs.get_total_queue_time(),
+            "charging_stations": vs.charging_stations,
+            "charging_amounts": vs.charging_amounts,
+            "speeds": {
+                f"{u}→{v}": vs.get_speed_level((u, v)) for u, v in zip(vs.route[:-1], vs.route[1:], strict=True)
+            },
+            "arrival_times": vs.arrival_times,
+            "departure_times": vs.departure_times,
         }
         vehicles_data.append(vehicle)
-    
+
     # Extract edge data
     edges_data = []
-    for edge in params.edges_time_min.keys():
+    for edge in params.edges_time_min:
         min_speed, max_speed = params.get_edge_speed_bounds(edge)
         distance = params.edges_distance_km[edge]
         base_energy = params.edges_energy_kwh[edge]
-        
-        edges_data.append({
-            'from': edge[0],
-            'to': edge[1],
-            'label': f"{edge[0]}→{edge[1]}",
-            'distance_km': round(distance, 1),
-            'speed_min': round(min_speed, 0),
-            'speed_max': round(max_speed, 0),
-            'base_time': round(params.edges_time_min[edge], 1),
-            'base_energy': round(base_energy, 1),
-        })
-    
+
+        edges_data.append(
+            {
+                "from": edge[0],
+                "to": edge[1],
+                "label": f"{edge[0]}→{edge[1]}",
+                "distance_km": round(distance, 1),
+                "speed_min": round(min_speed, 0),
+                "speed_max": round(max_speed, 0),
+                "base_time": round(params.edges_time_min[edge], 1),
+                "base_energy": round(base_energy, 1),
+            }
+        )
+
     # Network positions (for visualization)
-    if isinstance(params, SingleForkParams) and not hasattr(params, 'nodes'): # Heuristic for SingleFork
-         network_pos = {
-            'A': {'x': 50, 'y': 200},
-            'J': {'x': 200, 'y': 200},
-            'S1': {'x': 350, 'y': 100},
-            'S2': {'x': 500, 'y': 100},
-            'S3': {'x': 350, 'y': 300},
-            'M': {'x': 650, 'y': 200},
-            'B': {'x': 800, 'y': 200}
+    if isinstance(params, SingleForkParams) and not hasattr(params, "nodes"):  # Heuristic for SingleFork
+        network_pos = {
+            "A": {"x": 50, "y": 200},
+            "J": {"x": 200, "y": 200},
+            "S1": {"x": 350, "y": 100},
+            "S2": {"x": 500, "y": 100},
+            "S3": {"x": 350, "y": 300},
+            "M": {"x": 650, "y": 200},
+            "B": {"x": 800, "y": 200},
         }
     else:
         # Double Fork positions or generic fallback
         # A -> J1 -> (S1-S2 / S3) -> M1 -> J2 -> (S4-S5 / S6) -> M2 -> B
         network_pos = {
-            'A': {'x': 40, 'y': 200},
-            'J1': {'x': 120, 'y': 200},
-            
+            "A": {"x": 40, "y": 200},
+            "J1": {"x": 120, "y": 200},
             # Fork 1 Upper
-            'S1': {'x': 220, 'y': 80},
-            'S2': {'x': 320, 'y': 80},
-            
+            "S1": {"x": 220, "y": 80},
+            "S2": {"x": 320, "y": 80},
             # Fork 1 Lower
-            'S3': {'x': 270, 'y': 320},
-            
-            'M1': {'x': 400, 'y': 200},
-            
-            'J2': {'x': 480, 'y': 200},
-            
+            "S3": {"x": 270, "y": 320},
+            "M1": {"x": 400, "y": 200},
+            "J2": {"x": 480, "y": 200},
             # Fork 2 Upper
-            'S4': {'x': 580, 'y': 80},
-            'S5': {'x': 680, 'y': 80},
-            
+            "S4": {"x": 580, "y": 80},
+            "S5": {"x": 680, "y": 80},
             # Fork 2 Lower
-            'S6': {'x': 630, 'y': 320},
-            
-            'M2': {'x': 780, 'y': 200},
-            'B': {'x': 860, 'y': 200}
+            "S6": {"x": 630, "y": 320},
+            "M2": {"x": 780, "y": 200},
+            "B": {"x": 860, "y": 200},
         }
 
     # Station data
     stations = list(params.station_plugs.keys())
-    stations_data = [{
-        'name': s,
-        'plugs': params.station_plugs.get(s, 0),
-        'price': params.station_price.get(s, 0),
-        'max_power': params.station_max_kw.get(s, 0),
-    } for s in stations]
-    
+    stations_data = [
+        {
+            "name": s,
+            "plugs": params.station_plugs.get(s, 0),
+            "price": params.station_price.get(s, 0),
+            "max_power": params.station_max_kw.get(s, 0),
+        }
+        for s in stations
+    ]
+
     # Calculate max time for timeline scaling
-    max_time = max(v['completion_time'] for v in vehicles_data)
-    
+    max_time = max(v["completion_time"] for v in vehicles_data)
+
     # Extract SOC data for visualization
     soc_data = _generate_soc_data(solution, params)
     soc_json = json.dumps(soc_data, indent=2)
-    
+
     # Generate HTML
     html = _generate_html(
         vehicles_data=vehicles_data,
@@ -145,28 +144,26 @@ def generate_dashboard(
         algorithm_name=algorithm_name,
         solution=solution,
         soc_json=soc_json,
-        stations_list=stations
+        stations_list=stations,
     )
-    
+
     # Write file (default to outputs/plots when a relative name is provided)
     output_path = Path(output_file)
     if not output_path.is_absolute():
         project_root = Path.cwd()
         output_path = project_root / "outputs" / "plots" / output_file
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(html, encoding='utf-8')
-    
+    output_path.write_text(html, encoding="utf-8")
+
     print(f"\n✅ Dashboard generated: {output_path.absolute()}")
     print(f"📂 Open: file://{output_path.absolute()}")
-    
+
     # Try to open in browser
     import webbrowser
-    try:
-        webbrowser.open(f"file://{output_path.absolute()}")
+
+    if webbrowser.open(f"file://{output_path.absolute()}"):
         print("🌐 Opening in browser...")
-    except Exception:
-        pass
-    
+
     return output_path
 
 
@@ -176,79 +173,87 @@ def _generate_soc_data(solution: FleetSolution, params: SingleForkParams):
     for v_sol in solution.vehicle_solutions:
         # Get battery capacity for this vehicle
         capacity_kwh = params.battery_kwh[v_sol.vehicle_id]
-        
+
         points = []
-        
+
         # Add initial point
-        points.append({
-            't': v_sol.arrival_times['A'],
-            'soc': v_sol.soc_at_nodes['A'] * 100,
-            'energy': v_sol.soc_at_nodes['A'] * capacity_kwh
-        })
-        
+        points.append(
+            {
+                "t": v_sol.arrival_times["A"],
+                "soc": v_sol.soc_at_nodes["A"] * 100,
+                "energy": v_sol.soc_at_nodes["A"] * capacity_kwh,
+            }
+        )
+
         for i in range(len(v_sol.route) - 1):
-            u, v = v_sol.route[i], v_sol.route[i+1]
-            
+            u, v = v_sol.route[i], v_sol.route[i + 1]
+
             # If charging at u
             if u in v_sol.charging_stations:
                 # Arrival (already added)
-                
+
                 # Queue end / Charge start
                 start_charge_time = v_sol.charging_start_times.get(u, v_sol.arrival_times[u])
                 if start_charge_time > v_sol.arrival_times[u]:
-                    points.append({
-                        't': start_charge_time,
-                        'soc': v_sol.soc_at_nodes[u] * 100,
-                        'energy': v_sol.soc_at_nodes[u] * capacity_kwh
-                    })
-                
+                    points.append(
+                        {
+                            "t": start_charge_time,
+                            "soc": v_sol.soc_at_nodes[u] * 100,
+                            "energy": v_sol.soc_at_nodes[u] * capacity_kwh,
+                        }
+                    )
+
                 # Charge end / Departure
                 departure_time = v_sol.departure_times[u]
                 charged_amount = v_sol.charging_amounts.get(u, 0.0)
                 # SOC after charging
                 soc_after = v_sol.soc_at_nodes[u] + (charged_amount / capacity_kwh)
-                
-                points.append({
-                    't': departure_time,
-                    'soc': soc_after * 100,
-                    'energy': soc_after * capacity_kwh
-                })
-                
-                pass
+
+                points.append({"t": departure_time, "soc": soc_after * 100, "energy": soc_after * capacity_kwh})
+
             else:
                 pass
-            
+
             # Arrival at next node v
             arrival_time_v = v_sol.arrival_times[v]
-            points.append({
-                't': arrival_time_v,
-                'soc': v_sol.soc_at_nodes[v] * 100,
-                'energy': v_sol.soc_at_nodes[v] * capacity_kwh
-            })
-            
-        soc_data.append({
-            'label': f"Vehicle {v_sol.vehicle_id}",
-            'data': points,
-            'battery_kwh': capacity_kwh
-        })
-        
+            points.append(
+                {
+                    "t": arrival_time_v,
+                    "soc": v_sol.soc_at_nodes[v] * 100,
+                    "energy": v_sol.soc_at_nodes[v] * capacity_kwh,
+                }
+            )
+
+        soc_data.append({"label": f"Vehicle {v_sol.vehicle_id}", "data": points, "battery_kwh": capacity_kwh})
+
     return soc_data
 
 
-def _generate_html(vehicles_data, edges_data, stations_data, network_pos, params, max_time, algorithm_name, solution, soc_json, stations_list):
+def _generate_html(
+    vehicles_data,
+    edges_data,
+    stations_data,
+    network_pos,
+    params,
+    max_time,
+    algorithm_name,
+    solution,
+    soc_json,
+    stations_list,
+):
     """Generate complete HTML content."""
-    
+
     # Convert data to JSON for JavaScript
     vehicles_json = json.dumps(vehicles_data, indent=2)
     network_json = json.dumps(network_pos, indent=2)
     edges_json = json.dumps(edges_data, indent=2)
     stations_json = json.dumps(stations_list, indent=2)
-    
+
     # Generate HTML sections
     edge_cards_html = _generate_edge_cards(edges_data)
     vehicle_cards_html = _generate_vehicle_cards(vehicles_data, params)
     stations_table_html = _generate_stations_table(stations_data)
-    
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -272,15 +277,15 @@ def _generate_html(vehicles_data, edges_data, stations_data, network_pos, params
                 <div class="stat-label">Vehicles</div>
             </div>
             <div class="stat-card">
-                <div class="stat-value">{max(vs['completion_time'] for vs in vehicles_data):.1f} min</div>
+                <div class="stat-value">{max(vs["completion_time"] for vs in vehicles_data):.1f} min</div>
                 <div class="stat-label">Makespan</div>
             </div>
             <div class="stat-card">
-                <div class="stat-value">{sum(vs['total_cost'] for vs in vehicles_data):.2f} EGP</div>
+                <div class="stat-value">{sum(vs["total_cost"] for vs in vehicles_data):.2f} EGP</div>
                 <div class="stat-label">Total Cost</div>
             </div>
             <div class="stat-card">
-                <div class="stat-value">{sum(vs['charging_time'] for vs in vehicles_data):.1f} min</div>
+                <div class="stat-value">{sum(vs["charging_time"] for vs in vehicles_data):.1f} min</div>
                 <div class="stat-label">Charging Time</div>
             </div>
             <div class="stat-card">
@@ -297,7 +302,7 @@ def _generate_html(vehicles_data, edges_data, stations_data, network_pos, params
                 <button id="pauseBtn" class="control-btn">⏸ Pause</button>
                 <button id="resetBtn" class="control-btn">↺ Reset</button>
                 <label>Speed: <input type="range" id="speedSlider" min="0.1" max="5" step="0.1" value="1"></label>
-                <span id="timeDisplay">Time: 0.0 min / {max(vs['completion_time'] for vs in vehicles_data):.1f} min</span>
+                <span id="timeDisplay">Time: 0.0 min / {max(vs["completion_time"] for vs in vehicles_data):.1f} min</span>
             </div>
             <canvas id="networkCanvas" width="900" height="400"></canvas>
             <canvas id="timelineCanvas" width="900" height="200"></canvas>
@@ -1025,59 +1030,65 @@ def _get_javascript(vehicles_json, network_json, edges_json, max_time, stations_
 
 def _generate_edge_cards(edges_data):
     """Generate edge information cards."""
-    return '\n'.join([
-        f"""<div class="edge-card">
-            <div class="edge-name">{e['label']}</div>
+    return "\n".join(
+        [
+            f"""<div class="edge-card">
+            <div class="edge-name">{e["label"]}</div>
             <div class="edge-info">
-                <div class="info-item"><span class="info-label">Distance:</span><span class="info-value">{e['distance_km']} km</span></div>
-                <div class="info-item"><span class="info-label">Speed Range:</span><span class="info-value">{e['speed_min']}-{e['speed_max']} km/h</span></div>
-                <div class="info-item"><span class="info-label">Base Time:</span><span class="info-value">{e['base_time']} min</span></div>
-                <div class="info-item"><span class="info-label">Base Energy:</span><span class="info-value">{e['base_energy']} kWh</span></div>
+                <div class="info-item"><span class="info-label">Distance:</span><span class="info-value">{e["distance_km"]} km</span></div>
+                <div class="info-item"><span class="info-label">Speed Range:</span><span class="info-value">{e["speed_min"]}-{e["speed_max"]} km/h</span></div>
+                <div class="info-item"><span class="info-label">Base Time:</span><span class="info-value">{e["base_time"]} min</span></div>
+                <div class="info-item"><span class="info-label">Base Energy:</span><span class="info-value">{e["base_energy"]} kWh</span></div>
             </div>
         </div>"""
-        for e in edges_data
-    ])
+            for e in edges_data
+        ]
+    )
 
 
 def _generate_vehicle_cards(vehicles_data, params):
     """Generate vehicle detail cards."""
     cards = []
-    colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8']
-    
+    colors = ["#FF6B6B", "#4ECDC4", "#45B7D1", "#FFA07A", "#98D8C8"]
+
     for i, v in enumerate(vehicles_data):
         color = colors[i % len(colors)]
-        
+
         # Starting data
-        vehicle_id = v['id']
+        vehicle_id = v["id"]
         battery_capacity = params.battery_kwh[vehicle_id]
         initial_soc = params.soc0[vehicle_id]
         initial_battery_kwh = battery_capacity * initial_soc
-        departure_time = v['departure_times'].get('A', 0.0)
-        
+        departure_time = v["departure_times"].get("A", 0.0)
+
         # Speed table
-        speed_rows = '\n'.join([
-            f"""<tr>
+        speed_rows = "\n".join(
+            [
+                f"""<tr>
                 <td>{edge}</td>
                 <td class="speed-value">{speed:.0f} km/h</td>
-                <td class="speed-range">[{params.get_edge_speed_bounds(tuple(edge.split('→')))[0]:.0f}-{params.get_edge_speed_bounds(tuple(edge.split('→')))[1]:.0f}]</td>
+                <td class="speed-range">[{params.get_edge_speed_bounds(tuple(edge.split("→")))[0]:.0f}-{params.get_edge_speed_bounds(tuple(edge.split("→")))[1]:.0f}]</td>
             </tr>"""
-            for edge, speed in v['speeds'].items()
-        ])
-        
+                for edge, speed in v["speeds"].items()
+            ]
+        )
+
         # Charging details
-        charging_info = '\n'.join([
-            f"""<div class="vehicle-detail">
+        charging_info = "\n".join(
+            [
+                f"""<div class="vehicle-detail">
                 <span class="detail-label">{station}:</span>
-                <span class="detail-value">{v['charging_amounts'][station]:.1f} kWh (×{params.station_price[station]:.1f} = {v['charging_amounts'][station] * params.station_price[station]:.2f} EGP)</span>
+                <span class="detail-value">{v["charging_amounts"][station]:.1f} kWh (×{params.station_price[station]:.1f} = {v["charging_amounts"][station] * params.station_price[station]:.2f} EGP)</span>
             </div>"""
-            for station in v['charging_stations']
-        ])
-        
+                for station in v["charging_stations"]
+            ]
+        )
+
         cards.append(f"""
             <div class="vehicle-card">
                 <div class="vehicle-header">
-                    <span>Vehicle {v['id'] + 1}</span>
-                    <span class="vehicle-badge" style="background: {color}">{v['completion_time']:.1f} min</span>
+                    <span>Vehicle {v["id"] + 1}</span>
+                    <span class="vehicle-badge" style="background: {color}">{v["completion_time"]:.1f} min</span>
                 </div>
                 
                 <!-- Starting Data -->
@@ -1089,7 +1100,7 @@ def _generate_vehicle_cards(vehicles_data, params):
                     </div>
                     <div class="vehicle-detail">
                         <span class="detail-label">Initial Charge:</span>
-                        <span class="detail-value">{initial_soc*100:.0f}% ({initial_battery_kwh:.1f} kWh)</span>
+                        <span class="detail-value">{initial_soc * 100:.0f}% ({initial_battery_kwh:.1f} kWh)</span>
                     </div>
                     <div class="vehicle-detail">
                         <span class="detail-label">Departure Time:</span>
@@ -1102,11 +1113,11 @@ def _generate_vehicle_cards(vehicles_data, params):
                     <strong>🗺️ Journey:</strong>
                     <div class="vehicle-detail">
                         <span class="detail-label">Route:</span>
-                        <span class="detail-value">{v['route_text']}</span>
+                        <span class="detail-value">{v["route_text"]}</span>
                     </div>
                     <div class="vehicle-detail">
                         <span class="detail-label">Total Cost:</span>
-                        <span class="detail-value">{v['total_cost']:.2f} EGP</span>
+                        <span class="detail-value">{v["total_cost"]:.2f} EGP</span>
                     </div>
                 </div>
                 
@@ -1126,8 +1137,8 @@ def _generate_vehicle_cards(vehicles_data, params):
                 </div>
             </div>
         """)
-    
-    return '\n'.join(cards)
+
+    return "\n".join(cards)
 
 
 def _generate_timeline(vehicles_data, max_time):
@@ -1136,32 +1147,40 @@ def _generate_timeline(vehicles_data, max_time):
     for v in vehicles_data:
         segments = []
         prev_time = 0
-        
-        for node in v['route']:
-            if node in v['arrival_times']:
-                arrival = v['arrival_times'][node]
-                departure = v['departure_times'][node]
-                
+
+        for node in v["route"]:
+            if node in v["arrival_times"]:
+                arrival = v["arrival_times"][node]
+                departure = v["departure_times"][node]
+
                 # Travel segment
                 if prev_time < arrival:
                     width = ((arrival - prev_time) / max_time) * 100
-                    segments.append(f'<div class="timeline-segment" style="width:{width}%;background:#4CAF50" title="Travel: {arrival - prev_time:.1f}min">{arrival - prev_time:.0f}m</div>')
-                
+                    segments.append(
+                        f'<div class="timeline-segment" style="width:{width}%;background:#4CAF50" title="Travel: {arrival - prev_time:.1f}min">{arrival - prev_time:.0f}m</div>'
+                    )
+
                 # Charging segment
-                if node in v['charging_stations']:
+                if node in v["charging_stations"]:
                     width = ((departure - arrival) / max_time) * 100
-                    segments.append(f'<div class="timeline-segment" style="width:{width}%;background:#EF5350" title="Charge at {node}: {departure - arrival:.1f}min">{node} {departure - arrival:.0f}m</div>')
-                
+                    segments.append(
+                        f'<div class="timeline-segment" style="width:{width}%;background:#EF5350" title="Charge at {node}: {departure - arrival:.1f}min">{node} {departure - arrival:.0f}m</div>'
+                    )
+
                 prev_time = departure
-        
-        rows.append(f'<div class="timeline-row"><div class="timeline-label">Vehicle {v["id"] + 1} ({v["completion_time"]:.1f} min)</div><div class="timeline-bar">{"".join(segments)}</div></div>')
-    
-    return '\n'.join(rows)
+
+        rows.append(
+            f'<div class="timeline-row"><div class="timeline-label">Vehicle {v["id"] + 1} ({v["completion_time"]:.1f} min)</div><div class="timeline-bar">{"".join(segments)}</div></div>'
+        )
+
+    return "\n".join(rows)
 
 
 def _generate_stations_table(stations_data):
     """Generate stations table HTML."""
-    return '\n'.join([
-        f'<tr><td><strong>{s["name"]}</strong></td><td>{s["plugs"]}</td><td>{s["price"]:.2f}</td><td>{s["max_power"]:.0f}</td></tr>'
-        for s in stations_data
-    ])
+    return "\n".join(
+        [
+            f"<tr><td><strong>{s['name']}</strong></td><td>{s['plugs']}</td><td>{s['price']:.2f}</td><td>{s['max_power']:.0f}</td></tr>"
+            for s in stations_data
+        ]
+    )

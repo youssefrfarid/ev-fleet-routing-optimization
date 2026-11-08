@@ -30,7 +30,7 @@ from params import make_toy_params
 params = make_toy_params()
 
 # Get all speed options for an edge
-edge = ('A', 'J')
+edge = ("A", "J")
 options = params.get_all_speed_options(edge)
 
 # Returns: [(level, name, time_minutes, energy_kwh), ...]
@@ -42,10 +42,10 @@ for level, name, time, energy in options:
 
 ```python
 # Get time for specific speed level
-time = params.get_edge_time(('A', 'J'), speed_level=5)  # Very Fast
+time = params.get_edge_time(("A", "J"), speed_level=5)  # Very Fast
 
 # Get energy for specific speed level
-energy = params.get_edge_energy(('A', 'J'), speed_level=1)  # Very Slow
+energy = params.get_edge_energy(("A", "J"), speed_level=1)  # Very Slow
 ```
 
 ### 3. Creating Solutions with Speed Levels
@@ -56,19 +56,19 @@ from objectives import VehicleSolution, FleetSolution
 # Create vehicle solution with speed level choices
 vehicle = VehicleSolution(
     vehicle_id=0,
-    route=['A', 'J', 'S1', 'S2', 'M', 'B'],
-    charging_stations=['S1'],
-    charging_amounts={'S1': 12.0},
+    route=["A", "J", "S1", "S2", "M", "B"],
+    charging_stations=["S1"],
+    charging_amounts={"S1": 12.0},
     speed_levels={
-        ('A', 'J'): 3,    # Normal speed
-        ('J', 'S1'): 5,   # Very fast (highway section)
-        ('S1', 'S2'): 2,  # Slow (save energy between stations)
-        ('S2', 'M'): 4,   # Fast
-        ('M', 'B'): 3,    # Normal (approaching destination)
+        ("A", "J"): 3,  # Normal speed
+        ("J", "S1"): 5,  # Very fast (highway section)
+        ("S1", "S2"): 2,  # Slow (save energy between stations)
+        ("S2", "M"): 4,  # Fast
+        ("M", "B"): 3,  # Normal (approaching destination)
     },
     arrival_times={...},
     departure_times={...},
-    soc_at_nodes={...}
+    soc_at_nodes={...},
 )
 ```
 
@@ -233,11 +233,12 @@ def create_random_solution(params):
     # Randomly assign speed levels
     speed_levels = {}
     for i in range(len(route) - 1):
-        edge = (route[i], route[i+1])
+        edge = (route[i], route[i + 1])
         speed_levels[edge] = random.randint(1, 5)  # Random speed
 
     vehicle_sol.speed_levels = speed_levels
     return vehicle_sol
+
 
 def mutate_speed_levels(solution, mutation_rate=0.1):
     """Mutate speed levels in solution."""
@@ -257,15 +258,13 @@ def mutate_speed_levels(solution, mutation_rate=0.1):
 for v in vehicles:
     for e in edges:
         for s in [1, 2, 3, 4, 5]:
-            x[v,e,s] = model.addVar(vtype=GRB.BINARY)
+            x[v, e, s] = model.addVar(vtype=GRB.BINARY)
 
         # Exactly one speed per edge
-        model.addConstr(sum(x[v,e,s] for s in [1,2,3,4,5]) == 1)
+        model.addConstr(sum(x[v, e, s] for s in [1, 2, 3, 4, 5]) == 1)
 
 # Time calculation: sum over speeds
-arrival_time[v,n] = departure_time[v,prev] + sum(
-    x[v,e,s] * time_at_speed[e,s] for s in [1,2,3,4,5]
-)
+arrival_time[v, n] = departure_time[v, prev] + sum(x[v, e, s] * time_at_speed[e, s] for s in [1, 2, 3, 4, 5])
 ```
 
 ## 📚 Summary

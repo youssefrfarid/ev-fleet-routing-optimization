@@ -31,10 +31,10 @@ r_i ∈ {Upper, Lower}  for each vehicle i
 
 ```python
 # Upper route options:
-route = ['A', 'J', 'S1', 'S2', 'M', 'B']     # Via both S1 and S2
+route = ["A", "J", "S1", "S2", "M", "B"]  # Via both S1 and S2
 
 # Lower route options:
-route = ['A', 'J', 'S3', 'M', 'B']           # Via S3
+route = ["A", "J", "S3", "M", "B"]  # Via S3
 ```
 
 ---
@@ -62,10 +62,10 @@ x_{i,s} = 1 if vehicle i charges at station s, 0 otherwise
 
 ```python
 # From example_objectives.py, line 22
-charging_stations=['S1']  # Decision: charge only at S1
+charging_stations = ["S1"]  # Decision: charge only at S1
 
 # From example_objectives.py, line 40
-charging_stations=['S1', 'S2']  # Decision: charge at both stations
+charging_stations = ["S1", "S2"]  # Decision: charge at both stations
 ```
 
 ---
@@ -91,10 +91,10 @@ E_{i,s} = energy charged (kWh) by vehicle i at station s
 
 ```python
 # From example_objectives.py, line 23
-charging_amounts={'S1': 12.0}  # Decision: charge 12 kWh at S1
+charging_amounts = {"S1": 12.0}  # Decision: charge 12 kWh at S1
 
 # From example_objectives.py, line 41
-charging_amounts={'S1': 10.0, 'S2': 8.0}  # Decision: 10 kWh at S1, 8 at S2
+charging_amounts = {"S1": 10.0, "S2": 8.0}  # Decision: 10 kWh at S1, 8 at S2
 ```
 
 **Impact on Solution**:
@@ -210,9 +210,9 @@ t_{i,s}^{charging_start} ≥ 0  (NEW: when charging actually starts at station s
 
 ```python
 # From example_objectives.py - Vehicle with queue waiting
-arrival_times={'A': 0, 'J': 15, 'S3': 24, 'M': 70, 'B': 83}
-charging_start_times={'S3': 38}  # NEW: Starts charging at 38 (waited 14 min)
-departure_times={'A': 0, 'J': 15, 'S3': 56, 'M': 70, 'B': 83}
+arrival_times = {"A": 0, "J": 15, "S3": 24, "M": 70, "B": 83}
+charging_start_times = {"S3": 38}  # NEW: Starts charging at 38 (waited 14 min)
+departure_times = {"A": 0, "J": 15, "S3": 56, "M": 70, "B": 83}
 #                                    ^^  ^^  ^^
 #                      Arrives 24, Starts charging 38, Departs 56
 #                      Queue wait: 38-24 = 14 min
@@ -259,7 +259,7 @@ SOC_{i,n} ∈ [0.10, 1]  for each vehicle i at node n
 
 ```python
 # From example_objectives.py, line 26
-soc_at_nodes={'A': 0.70, 'J': 0.59, 'S1': 0.50, 'S2': 0.74, 'M': 0.65, 'B': 0.54}
+soc_at_nodes = {"A": 0.70, "J": 0.59, "S1": 0.50, "S2": 0.74, "M": 0.65, "B": 0.54}
 #              ^^^ Initial    ^^^ After travel  ^^^ After charging
 ```
 
@@ -299,20 +299,20 @@ All consecutive nodes must be connected by edges
 # objectives.py, lines 203-225
 def _check_route_feasibility(self, vs: VehicleSolution, verbose: bool, vehicle_idx: int) -> bool:
     # Must start at A
-    if not vs.route or vs.route[0] != 'A':
+    if not vs.route or vs.route[0] != "A":
         if verbose:
             print(f"❌ Vehicle {vehicle_idx}: Route must start at 'A'")
         return False
 
     # Must end at B
-    if vs.route[-1] != 'B':
+    if vs.route[-1] != "B":
         if verbose:
             print(f"❌ Vehicle {vehicle_idx}: Route must end at 'B'")
         return False
 
     # Check consecutive nodes are connected
     for i in range(len(vs.route) - 1):
-        edge = (vs.route[i], vs.route[i+1])
+        edge = (vs.route[i], vs.route[i + 1])
         if edge not in self.params.edges_time_min:
             if verbose:
                 print(f"❌ Vehicle {vehicle_idx}: Invalid edge {edge}")
@@ -460,7 +460,7 @@ def _check_energy_balance(self, vs: VehicleSolution, verbose: bool, vehicle_idx:
 station_plugs: Dict[str, int] = field(default_factory=dict)
 
 # Example from make_toy_params(), line 440
-station_plugs={"S1": 2, "S2": 1, "S3": 1}
+station_plugs = {"S1": 2, "S2": 1, "S3": 1}
 ```
 
 **Code**:
@@ -477,8 +477,8 @@ def _check_station_capacity(self, verbose: bool) -> bool:
             if station in vs.charging_stations:
                 arrival = vs.arrival_times.get(station, 0.0)
                 departure = vs.departure_times.get(station, 0.0)
-                events.append((arrival, 1, vs.vehicle_id))      # +1 vehicle arrives
-                events.append((departure, -1, vs.vehicle_id))   # -1 vehicle departs
+                events.append((arrival, 1, vs.vehicle_id))  # +1 vehicle arrives
+                events.append((departure, -1, vs.vehicle_id))  # -1 vehicle departs
 
         if not events:
             continue  # No vehicles use this station
@@ -586,7 +586,7 @@ SOC_{i,B} ≥ SOC_min  for all vehicles i
 soc_min_destination: float = 0.1  # Minimum 10% at destination
 
 # In objectives.py, check in is_feasible():
-if vs.soc_at_nodes['B'] < self.params.soc_min_destination:
+if vs.soc_at_nodes["B"] < self.params.soc_min_destination:
     return False
 ```
 
@@ -758,7 +758,7 @@ If needed, you can add:
 soc_min_destination: float = 0.1  # Reserve 10% battery
 
 # In objectives.py, add to is_feasible():
-if vs.soc_at_nodes['B'] < self.params.soc_min_destination:
+if vs.soc_at_nodes["B"] < self.params.soc_min_destination:
     return False
 ```
 
@@ -824,6 +824,7 @@ Use the interactive simulation to visually verify:
 
 ```python
 from simulation_gui import simulate_solution
+
 simulate_solution(your_solution, params)
 # Watch vehicles move, queues form, and charging happen in real-time!
 ```

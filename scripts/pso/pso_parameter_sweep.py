@@ -8,7 +8,6 @@ results for parameter-sensitivity analysis.
 
 from __future__ import annotations
 
-import sys
 import csv
 import itertools
 import time
@@ -20,9 +19,9 @@ import numpy as np
 # Allow running directly via `python algorithms/pso/pso_parameter_sweep.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+from ev_fleet_routing.algorithms.pso.particle_swarm import particle_swarm_optimization
 from ev_fleet_routing.common.objectives import objective_makespan, objective_total_cost, objective_weighted
 from ev_fleet_routing.common.params import make_double_fork_params
-from ev_fleet_routing.algorithms.pso.particle_swarm import particle_swarm_optimization
 
 RESULTS_PATH = PROJECT_ROOT / "outputs" / "csv" / "pso_parameter_sweep.csv"
 FIGURE_PATH = PROJECT_ROOT / "outputs" / "plots" / "pso_parameter_sweep.png"
@@ -67,10 +66,7 @@ def run_sweep(
                 "runtime": runtime,
             }
         )
-        print(
-            f"[SWEEP] swarm={swarm:02d} w={w:.2f} c1=c2={c1:.1f} -> "
-            f"weighted={rows[-1]['weighted']:.2f}"
-        )
+        print(f"[SWEEP] swarm={swarm:02d} w={w:.2f} c1=c2={c1:.1f} -> weighted={rows[-1]['weighted']:.2f}")
     return rows
 
 

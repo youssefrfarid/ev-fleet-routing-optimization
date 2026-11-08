@@ -28,18 +28,21 @@ MODULE CONTENTS:
 
 USAGE EXAMPLE:
     from objectives import FleetSolution, objective_makespan, objective_total_cost
-    
+
     # Evaluate a solution
     makespan = objective_makespan(solution)
     total_cost = objective_total_cost(solution)
-    
+
     # Print comprehensive analysis
     print_solution_summary(solution)
 """
+
 from __future__ import annotations
-from typing import List, Dict, Tuple, Optional
+
 from dataclasses import dataclass
+
 import numpy as np
+
 from ev_fleet_routing.common.params import SingleForkParams
 
 
@@ -90,24 +93,25 @@ class VehicleSolution:
         If charging_start_times not provided, assumes charging starts immediately
         upon arrival (backward compatibility).
     """
+
     vehicle_id: int  # Unique identifier for this vehicle
     # Sequence of nodes: e.g., ['A', 'J', 'S1', 'S2', 'M', 'B']
-    route: List[str]
+    route: list[str]
     # Stations where charging occurs: e.g., ['S1', 'S2']
-    charging_stations: List[str]
+    charging_stations: list[str]
     # kWh charged at each station: {'S1': 15.0, 'S2': 10.0}
-    charging_amounts: Dict[str, float]
+    charging_amounts: dict[str, float]
     # Arrival time at each node (minutes from start)
-    arrival_times: Dict[str, float]
+    arrival_times: dict[str, float]
     # Departure time from each node (minutes from start)
-    departure_times: Dict[str, float]
-    soc_at_nodes: Dict[str, float]  # SOC at each node arrival (fraction [0,1])
+    departure_times: dict[str, float]
+    soc_at_nodes: dict[str, float]  # SOC at each node arrival (fraction [0,1])
     # Optional: when charging actually starts (after queue wait)
-    charging_start_times: Dict[str, float] = None
+    charging_start_times: dict[str, float] = None
     # Optional: speed in km/h for each edge (continuous, default 80.0)
-    speed_levels: Dict[Tuple[str, str], float] = None
+    speed_levels: dict[tuple[str, str], float] = None
 
-    def get_speed_level(self, edge: Tuple[str, str]) -> float:
+    def get_speed_level(self, edge: tuple[str, str]) -> float:
         """
         Get the speed chosen for a specific edge.
 
@@ -129,7 +133,7 @@ class VehicleSolution:
             Arrival time at destination 'B' in minutes
             Returns infinity if 'B' not reached (infeasible solution)
         """
-        return self.arrival_times.get('B', float('inf'))
+        return self.arrival_times.get("B", float("inf"))
 
     def get_total_charging_cost(self, params: SingleForkParams) -> float:
         """
@@ -160,14 +164,14 @@ class VehicleSolution:
         """
         Calculate total time this vehicle spent ACTUALLY CHARGING (plugged in).
 
-        If charging_start_times provided: uses (departure - charging_start) 
+        If charging_start_times provided: uses (departure - charging_start)
         Otherwise: uses (departure - arrival) for backward compatibility
 
         Returns:
             Total actual charging time in minutes (excludes queue waiting)
 
         Example with queue:
-            At S1: arrives 27, starts charging 30, departs 42 
+            At S1: arrives 27, starts charging 30, departs 42
             → Queue wait: 3 min, Charging: 12 min
             This method returns: 12 min (actual charging only)
         """
@@ -204,8 +208,7 @@ class VehicleSolution:
         total_wait = 0.0
         for node in self.charging_stations:
             if node in self.charging_start_times and node in self.arrival_times:
-                wait_time = self.charging_start_times[node] - \
-                    self.arrival_times[node]
+                wait_time = self.charging_start_times[node] - self.arrival_times[node]
                 total_wait += max(0.0, wait_time)  # Ensure non-negative
         return total_wait
 
@@ -219,8 +222,7 @@ class VehicleSolution:
         total_time = 0.0
         for node in self.charging_stations:
             if node in self.arrival_times and node in self.departure_times:
-                total_time += self.departure_times[node] - \
-                    self.arrival_times[node]
+                total_time += self.departure_times[node] - self.arrival_times[node]
         return total_time
 
 
@@ -235,7 +237,8 @@ class FleetSolution:
         vehicle_solutions: List of VehicleSolution objects (one per vehicle)
         params: Problem parameters (needed for evaluation)
     """
-    vehicle_solutions: List[VehicleSolution]  # Solution for each vehicle
+
+    vehicle_solutions: list[VehicleSolution]  # Solution for each vehicle
     params: SingleForkParams  # Problem parameters
 
     def is_feasible(self, verbose: bool = False, return_reason: bool = False):
@@ -309,26 +312,23 @@ class FleetSolution:
     def _check_route_feasibility(self, vs: VehicleSolution, verbose: bool, vehicle_idx: int) -> bool:
         """Check if route is valid (starts at A, ends at B, connected edges)."""
         # Must start at A
-        if not vs.route or vs.route[0] != 'A':
+        if not vs.route or vs.route[0] != "A":
             if verbose:
-                print(
-                    f"❌ Vehicle {vehicle_idx}: Route must start at 'A', got {vs.route[0] if vs.route else 'empty'}")
+                print(f"❌ Vehicle {vehicle_idx}: Route must start at 'A', got {vs.route[0] if vs.route else 'empty'}")
             return False
 
         # Must end at B
-        if vs.route[-1] != 'B':
+        if vs.route[-1] != "B":
             if verbose:
-                print(
-                    f"❌ Vehicle {vehicle_idx}: Route must end at 'B', got {vs.route[-1]}")
+                print(f"❌ Vehicle {vehicle_idx}: Route must end at 'B', got {vs.route[-1]}")
             return False
 
         # Check consecutive nodes are connected
         for i in range(len(vs.route) - 1):
-            edge = (vs.route[i], vs.route[i+1])
+            edge = (vs.route[i], vs.route[i + 1])
             if edge not in self.params.edges_time_min:
                 if verbose:
-                    print(
-                        f"❌ Vehicle {vehicle_idx}: Invalid edge {edge} in route")
+                    print(f"❌ Vehicle {vehicle_idx}: Invalid edge {edge} in route")
                 return False
 
         return True
@@ -340,8 +340,7 @@ class FleetSolution:
         for node, soc in vs.soc_at_nodes.items():
             if soc < min_soc - tolerance or soc > 1.0 + tolerance:
                 if verbose:
-                    print(
-                        f"❌ Vehicle {vehicle_idx}: SOC at node '{node}' = {soc:.3f} (must be in [0.10, 1.00])")
+                    print(f"❌ Vehicle {vehicle_idx}: SOC at node '{node}' = {soc:.3f} (must be in [0.10, 1.00])")
                 return False
         return True
 
@@ -377,12 +376,9 @@ class FleetSolution:
             soc_actual = vs.soc_at_nodes.get(next_node, 0.0)
             if abs(soc_expected - soc_actual) > tolerance:
                 if verbose:
-                    print(
-                        f"❌ Vehicle {vehicle_idx}: Energy balance violated at edge {edge}")
-                    print(
-                        f"   Speed level: {speed_level}, Energy consumed: {energy_consumed:.3f} kWh")
-                    print(
-                        f"   Expected SOC at {next_node}: {soc_expected:.4f}, Actual: {soc_actual:.4f}")
+                    print(f"❌ Vehicle {vehicle_idx}: Energy balance violated at edge {edge}")
+                    print(f"   Speed level: {speed_level}, Energy consumed: {energy_consumed:.3f} kWh")
+                    print(f"   Expected SOC at {next_node}: {soc_expected:.4f}, Actual: {soc_actual:.4f}")
                 return False
 
         return True
@@ -395,10 +391,8 @@ class FleetSolution:
 
             if departure < arrival - 1e-6:  # Small tolerance for floating point
                 if verbose:
-                    print(
-                        f"❌ Vehicle {vehicle_idx}: Time inconsistency at node '{node}'")
-                    print(
-                        f"   Arrival: {arrival:.2f}, Departure: {departure:.2f}")
+                    print(f"❌ Vehicle {vehicle_idx}: Time inconsistency at node '{node}'")
+                    print(f"   Arrival: {arrival:.2f}, Departure: {departure:.2f}")
                 return False
 
         return True
@@ -415,10 +409,8 @@ class FleetSolution:
 
             if soc_after > 1.0 + tolerance:
                 if verbose:
-                    print(
-                        f"❌ Vehicle {vehicle_idx}: Overcharging at station '{station}'")
-                    print(
-                        f"   SOC before: {soc_before:.3f}, Charged: {energy_charged:.2f} kWh")
+                    print(f"❌ Vehicle {vehicle_idx}: Overcharging at station '{station}'")
+                    print(f"   SOC before: {soc_before:.3f}, Charged: {energy_charged:.2f} kWh")
                     print(f"   SOC after: {soc_after:.3f} (exceeds 100%)")
                 return False
 
@@ -430,23 +422,20 @@ class FleetSolution:
         for station, amount in vs.charging_amounts.items():
             if amount < 0:
                 if verbose:
-                    print(
-                        f"❌ Vehicle {vehicle_idx}: Negative charging at '{station}': {amount} kWh")
+                    print(f"❌ Vehicle {vehicle_idx}: Negative charging at '{station}': {amount} kWh")
                 return False
 
         # Check times
         for node, time in vs.arrival_times.items():
             if time < 0:
                 if verbose:
-                    print(
-                        f"❌ Vehicle {vehicle_idx}: Negative arrival time at '{node}': {time}")
+                    print(f"❌ Vehicle {vehicle_idx}: Negative arrival time at '{node}': {time}")
                 return False
 
         for node, time in vs.departure_times.items():
             if time < 0:
                 if verbose:
-                    print(
-                        f"❌ Vehicle {vehicle_idx}: Negative departure time at '{node}': {time}")
+                    print(f"❌ Vehicle {vehicle_idx}: Negative departure time at '{node}': {time}")
                 return False
 
         return True
@@ -458,22 +447,18 @@ class FleetSolution:
             return True
 
         for i in range(len(vs.route) - 1):
-            edge = (vs.route[i], vs.route[i+1])
+            edge = (vs.route[i], vs.route[i + 1])
             if edge in vs.speed_levels:
                 speed = vs.speed_levels[edge]
-                
+
                 # Get edge-specific speed bounds
                 min_speed, max_speed = self.params.get_edge_speed_bounds(edge)
-                
+
                 # Check bounds [edge_min, edge_max]
                 if speed < min_speed or speed > max_speed:
                     if verbose:
-                        print(
-                            f"❌ Vehicle {vehicle_idx}: Speed {speed:.1f} km/h out of bounds for edge {edge}"
-                        )
-                        print(
-                            f"   Valid range for this edge: [{min_speed:.1f}, {max_speed:.1f}] km/h"
-                        )
+                        print(f"❌ Vehicle {vehicle_idx}: Speed {speed:.1f} km/h out of bounds for edge {edge}")
+                        print(f"   Valid range for this edge: [{min_speed:.1f}, {max_speed:.1f}] km/h")
                     return False
 
         return True
@@ -486,8 +471,7 @@ class FleetSolution:
         If charging_start_times provided, uses those to determine when vehicles
         actually occupy a plug. Otherwise, assumes charging starts at arrival.
         """
-        all_stations = set(self.params.upper_stations +
-                           self.params.lower_stations)
+        all_stations = set(self.params.upper_stations + self.params.lower_stations)
 
         for station in all_stations:
             # Collect all CHARGING events at this station (when plug is actually used)
@@ -507,8 +491,7 @@ class FleetSolution:
                     # Track when plug is OCCUPIED (charging period only)
                     # +1 plug becomes occupied
                     events.append((charging_start, 1, vs.vehicle_id))
-                    events.append((departure, -1, vs.vehicle_id)
-                                  )        # -1 plug becomes free
+                    events.append((departure, -1, vs.vehicle_id))  # -1 plug becomes free
 
             if not events:
                 continue  # No vehicles use this station
@@ -532,10 +515,8 @@ class FleetSolution:
             if max_usage > capacity:
                 if verbose:
                     print(f"❌ Station capacity violated at '{station}'")
-                    print(
-                        f"   Max concurrent CHARGING vehicles: {max_usage}, Available plugs: {capacity}")
-                    print(
-                        f"   Violation occurred at time: {max_usage_time:.2f} minutes")
+                    print(f"   Max concurrent CHARGING vehicles: {max_usage}, Available plugs: {capacity}")
+                    print(f"   Violation occurred at time: {max_usage_time:.2f} minutes")
                 return False
 
         return True
@@ -548,6 +529,7 @@ class FleetSolution:
 # ========================================
 # OBJECTIVE 1: Minimize Total Charging Cost
 # ========================================
+
 
 def objective_total_cost(solution: FleetSolution) -> float:
     """
@@ -567,7 +549,7 @@ def objective_total_cost(solution: FleetSolution) -> float:
     return total_cost
 
 
-def objective_cost_detailed(solution: FleetSolution) -> Dict[str, float]:
+def objective_cost_detailed(solution: FleetSolution) -> dict[str, float]:
     """
     Calculate detailed cost breakdown by vehicle and by station.
 
@@ -590,16 +572,13 @@ def objective_cost_detailed(solution: FleetSolution) -> Dict[str, float]:
             cost = kwh * price
             by_station[station] = by_station.get(station, 0.0) + cost
 
-    return {
-        'total': sum(by_vehicle),
-        'by_vehicle': by_vehicle,
-        'by_station': by_station
-    }
+    return {"total": sum(by_vehicle), "by_vehicle": by_vehicle, "by_station": by_station}
 
 
 # ========================================
 # OBJECTIVE 2: Minimize Makespan
 # ========================================
+
 
 def objective_makespan(solution: FleetSolution) -> float:
     """
@@ -616,12 +595,11 @@ def objective_makespan(solution: FleetSolution) -> float:
     if not solution.vehicle_solutions:
         return 0.0
 
-    completion_times = [vs.get_completion_time()
-                        for vs in solution.vehicle_solutions]
+    completion_times = [vs.get_completion_time() for vs in solution.vehicle_solutions]
     return max(completion_times)
 
 
-def objective_makespan_detailed(solution: FleetSolution) -> Dict[str, float]:
+def objective_makespan_detailed(solution: FleetSolution) -> dict[str, float]:
     """
     Calculate detailed makespan information.
 
@@ -632,17 +610,15 @@ def objective_makespan_detailed(solution: FleetSolution) -> Dict[str, float]:
         - 'bottleneck_vehicle': ID of vehicle that determines makespan
         - 'average_completion': average completion time
     """
-    completion_times = [vs.get_completion_time()
-                        for vs in solution.vehicle_solutions]
+    completion_times = [vs.get_completion_time() for vs in solution.vehicle_solutions]
     makespan = max(completion_times) if completion_times else 0.0
-    bottleneck_idx = completion_times.index(
-        makespan) if completion_times else -1
+    bottleneck_idx = completion_times.index(makespan) if completion_times else -1
 
     return {
-        'makespan': makespan,
-        'completion_times': completion_times,
-        'bottleneck_vehicle': bottleneck_idx,
-        'average_completion': np.mean(completion_times) if completion_times else 0.0
+        "makespan": makespan,
+        "completion_times": completion_times,
+        "bottleneck_vehicle": bottleneck_idx,
+        "average_completion": np.mean(completion_times) if completion_times else 0.0,
     }
 
 
@@ -650,11 +626,8 @@ def objective_makespan_detailed(solution: FleetSolution) -> Dict[str, float]:
 # COMBINED OBJECTIVES
 # ========================================
 
-def objective_weighted(
-    solution: FleetSolution,
-    w_time: Optional[float] = None,
-    w_cost: Optional[float] = None
-) -> float:
+
+def objective_weighted(solution: FleetSolution, w_time: float | None = None, w_cost: float | None = None) -> float:
     """
     Calculate weighted combination of makespan and cost objectives.
 
@@ -681,8 +654,8 @@ def objective_normalized_weighted(
     solution: FleetSolution,
     baseline_makespan: float,
     baseline_cost: float,
-    w_time: Optional[float] = None,
-    w_cost: Optional[float] = None
+    w_time: float | None = None,
+    w_cost: float | None = None,
 ) -> float:
     """
     Calculate normalized weighted objective (useful when time and cost are on different scales).
@@ -715,6 +688,7 @@ def objective_normalized_weighted(
 # ADDITIONAL METRICS
 # ========================================
 
+
 def metric_total_travel_time(solution: FleetSolution) -> float:
     """
     Calculate sum of all vehicles' completion times (not makespan).
@@ -740,7 +714,7 @@ def metric_total_energy_charged(solution: FleetSolution) -> float:
     return total_energy
 
 
-def metric_station_utilization(solution: FleetSolution) -> Dict[str, int]:
+def metric_station_utilization(solution: FleetSolution) -> dict[str, int]:
     """
     Count how many vehicles used each station.
     """
@@ -755,7 +729,8 @@ def metric_station_utilization(solution: FleetSolution) -> Dict[str, int]:
 # EVALUATION SUMMARY
 # ========================================
 
-def evaluate_solution(solution: FleetSolution, verbose: bool = False) -> Dict:
+
+def evaluate_solution(solution: FleetSolution, verbose: bool = False) -> dict:
     """
     Comprehensive evaluation of a fleet solution.
 
@@ -767,32 +742,30 @@ def evaluate_solution(solution: FleetSolution, verbose: bool = False) -> Dict:
         Dictionary with all metrics and objective values
     """
     results = {
-        'feasible': solution.is_feasible(),
-        'num_vehicles': solution.get_vehicle_count(),
-
+        "feasible": solution.is_feasible(),
+        "num_vehicles": solution.get_vehicle_count(),
         # Primary objectives
-        'makespan': objective_makespan(solution),
-        'total_cost': objective_total_cost(solution),
-        'weighted_objective': objective_weighted(solution),
-
+        "makespan": objective_makespan(solution),
+        "total_cost": objective_total_cost(solution),
+        "weighted_objective": objective_weighted(solution),
         # Additional metrics
-        'total_travel_time': metric_total_travel_time(solution),
-        'total_charging_time': metric_total_charging_time(solution),
-        'total_energy_charged': metric_total_energy_charged(solution),
-        'station_utilization': metric_station_utilization(solution),
+        "total_travel_time": metric_total_travel_time(solution),
+        "total_charging_time": metric_total_charging_time(solution),
+        "total_energy_charged": metric_total_energy_charged(solution),
+        "station_utilization": metric_station_utilization(solution),
     }
 
     if verbose:
-        results['makespan_details'] = objective_makespan_detailed(solution)
-        results['cost_details'] = objective_cost_detailed(solution)
-        results['vehicle_summaries'] = [
+        results["makespan_details"] = objective_makespan_detailed(solution)
+        results["cost_details"] = objective_cost_detailed(solution)
+        results["vehicle_summaries"] = [
             {
-                'vehicle_id': vs.vehicle_id,
-                'route': vs.route,
-                'completion_time': vs.get_completion_time(),
-                'charging_cost': vs.get_total_charging_cost(solution.params),
-                'charging_time': vs.get_total_charging_time(),
-                'stations_used': vs.charging_stations,
+                "vehicle_id": vs.vehicle_id,
+                "route": vs.route,
+                "completion_time": vs.get_completion_time(),
+                "charging_cost": vs.get_total_charging_cost(solution.params),
+                "charging_time": vs.get_total_charging_time(),
+                "stations_used": vs.charging_stations,
             }
             for vs in solution.vehicle_solutions
         ]
@@ -809,53 +782,45 @@ def print_solution_summary(solution: FleetSolution) -> None:
     print("=" * 70)
     print("FLEET SOLUTION EVALUATION")
     print("=" * 70)
-    print(
-        f"\nFeasibility: {'✓ FEASIBLE' if results['feasible'] else '✗ INFEASIBLE'}")
+    print(f"\nFeasibility: {'✓ FEASIBLE' if results['feasible'] else '✗ INFEASIBLE'}")
     print(f"Number of vehicles: {results['num_vehicles']}")
 
     print("\n" + "-" * 70)
     print("PRIMARY OBJECTIVES")
     print("-" * 70)
-    print(
-        f"  Makespan (last vehicle completion):  {results['makespan']:.2f} minutes")
-    print(
-        f"  Total charging cost:                 {results['total_cost']:.2f} EGP")
-    print(
-        f"  Weighted objective:                  {results['weighted_objective']:.2f}")
+    print(f"  Makespan (last vehicle completion):  {results['makespan']:.2f} minutes")
+    print(f"  Total charging cost:                 {results['total_cost']:.2f} EGP")
+    print(f"  Weighted objective:                  {results['weighted_objective']:.2f}")
 
     print("\n" + "-" * 70)
     print("ADDITIONAL METRICS")
     print("-" * 70)
-    print(
-        f"  Total travel time (sum):             {results['total_travel_time']:.2f} minutes")
-    print(
-        f"  Total charging time:                 {results['total_charging_time']:.2f} minutes")
-    print(
-        f"  Total energy charged:                {results['total_energy_charged']:.2f} kWh")
+    print(f"  Total travel time (sum):             {results['total_travel_time']:.2f} minutes")
+    print(f"  Total charging time:                 {results['total_charging_time']:.2f} minutes")
+    print(f"  Total energy charged:                {results['total_energy_charged']:.2f} kWh")
 
     print("\n" + "-" * 70)
     print("STATION UTILIZATION")
     print("-" * 70)
-    for station, count in sorted(results['station_utilization'].items()):
+    for station, count in sorted(results["station_utilization"].items()):
         print(f"  {station}: {count} vehicle(s)")
 
     print("\n" + "-" * 70)
     print("COST BREAKDOWN")
     print("-" * 70)
-    cost_details = results['cost_details']
-    for i, cost in enumerate(cost_details['by_vehicle']):
-        print(f"  Vehicle {i+1}: {cost:.2f} EGP")
+    cost_details = results["cost_details"]
+    for i, cost in enumerate(cost_details["by_vehicle"]):
+        print(f"  Vehicle {i + 1}: {cost:.2f} EGP")
     print(f"  {'Total:':<12} {cost_details['total']:.2f} EGP")
 
     print("\n" + "-" * 70)
     print("VEHICLE COMPLETION TIMES")
     print("-" * 70)
-    makespan_details = results['makespan_details']
-    for i, time in enumerate(makespan_details['completion_times']):
-        marker = " ← BOTTLENECK" if i == makespan_details['bottleneck_vehicle'] else ""
-        print(f"  Vehicle {i+1}: {time:.2f} minutes{marker}")
-    print(
-        f"  {'Average:':<12} {makespan_details['average_completion']:.2f} minutes")
+    makespan_details = results["makespan_details"]
+    for i, time in enumerate(makespan_details["completion_times"]):
+        marker = " ← BOTTLENECK" if i == makespan_details["bottleneck_vehicle"] else ""
+        print(f"  Vehicle {i + 1}: {time:.2f} minutes{marker}")
+    print(f"  {'Average:':<12} {makespan_details['average_completion']:.2f} minutes")
 
     print("\n" + "=" * 70)
 
@@ -863,6 +828,7 @@ def print_solution_summary(solution: FleetSolution) -> None:
 # ========================================
 # QUEUE PROCESSING HELPER
 # ========================================
+
 
 def process_station_queues(solution: FleetSolution, params: SingleForkParams) -> FleetSolution:
     """
@@ -922,8 +888,7 @@ def process_station_queues(solution: FleetSolution, params: SingleForkParams) ->
         # Assign charging start times
         for arrival_time, vs in vehicles_at_station:
             # Find earliest available plug
-            earliest_plug_idx = min(
-                range(station_capacity), key=lambda i: plug_available_times[i])
+            earliest_plug_idx = min(range(station_capacity), key=lambda i: plug_available_times[i])
             earliest_available = plug_available_times[earliest_plug_idx]
 
             # Vehicle can start charging when: max(arrival_time, plug_available_time)
@@ -936,9 +901,7 @@ def process_station_queues(solution: FleetSolution, params: SingleForkParams) ->
             soc_after = soc_before + (energy_charged / battery_kwh)
 
             # Get charging time from params
-            charging_duration_sec = params.charge_time_seconds(
-                soc_before, soc_after, battery_kwh, station
-            )
+            charging_duration_sec = params.charge_time_seconds(soc_before, soc_after, battery_kwh, station)
             charging_duration_min = charging_duration_sec / 60.0
 
             # Update vehicle's charging_start_times
@@ -947,11 +910,9 @@ def process_station_queues(solution: FleetSolution, params: SingleForkParams) ->
             vs.charging_start_times[station] = charging_start
 
             # Update departure time to include queue wait + charging
-            vs.departure_times[station] = charging_start + \
-                charging_duration_min
+            vs.departure_times[station] = charging_start + charging_duration_min
 
             # Mark plug as busy until this vehicle finishes
-            plug_available_times[earliest_plug_idx] = charging_start + \
-                charging_duration_min
+            plug_available_times[earliest_plug_idx] = charging_start + charging_duration_min
 
     return solution

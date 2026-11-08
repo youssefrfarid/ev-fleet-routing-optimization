@@ -11,9 +11,8 @@ The goal is to transform any solution into a feasible one while
 minimizing changes to the original solution.
 """
 
-from typing import List, Dict, Tuple
+from ev_fleet_routing.common.objectives import FleetSolution, VehicleSolution, process_station_queues
 from ev_fleet_routing.common.params import SingleForkParams
-from ev_fleet_routing.common.objectives import VehicleSolution, FleetSolution, process_station_queues
 
 
 class FeasibilityRepairer:
@@ -21,10 +20,10 @@ class FeasibilityRepairer:
 
     def __init__(self, params: SingleForkParams):
         self.params = params
-        self.upper_route = ['A', 'J', 'S1', 'S2', 'M', 'B']
-        self.lower_route = ['A', 'J', 'S3', 'M', 'B']
-        self.upper_stations = ['S1', 'S2']
-        self.lower_stations = ['S3']
+        self.upper_route = ["A", "J", "S1", "S2", "M", "B"]
+        self.lower_route = ["A", "J", "S3", "M", "B"]
+        self.upper_stations = ["S1", "S2"]
+        self.lower_stations = ["S3"]
 
     def repair_solution(self, solution: FleetSolution) -> FleetSolution:
         """Repair entire fleet solution."""
@@ -44,7 +43,7 @@ class FeasibilityRepairer:
         current_soc = self.params.soc0[vs.vehicle_id]
 
         # Get available stations on this route
-        if 'S3' in vs.route:
+        if "S3" in vs.route:
             available_stations = self.lower_stations
         else:
             available_stations = self.upper_stations
@@ -64,13 +63,10 @@ class FeasibilityRepairer:
             # Check if we charge at current node
             if current_node in available_stations:
                 # Determine how much to charge
-                charge_amount = self._determine_optimal_charge(
-                    current_soc, vs.route[i:], battery_kwh, vs.speed_levels
-                )
+                charge_amount = self._determine_optimal_charge(current_soc, vs.route[i:], battery_kwh, vs.speed_levels)
                 if charge_amount > 0:
                     required_charging[current_node] = charge_amount
-                    current_soc = min(1.0, current_soc +
-                                      charge_amount / battery_kwh)
+                    current_soc = min(1.0, current_soc + charge_amount / battery_kwh)
 
             # Travel to next node
             speed_level = vs.get_speed_level(edge)
@@ -81,13 +77,10 @@ class FeasibilityRepairer:
             if current_soc < 0.0:
                 # Need to add charging at previous station
                 required_charging = self._add_emergency_charging(
-                    vs.route[:i+1], available_stations, battery_kwh,
-                    vs.speed_levels, required_charging
+                    vs.route[: i + 1], available_stations, battery_kwh, vs.speed_levels, required_charging
                 )
                 # Recalculate from start
-                return self._rebuild_solution_with_charging(
-                    vs, required_charging
-                )
+                return self._rebuild_solution_with_charging(vs, required_charging)
 
             soc_trajectory[next_node] = current_soc
 
@@ -103,9 +96,9 @@ class FeasibilityRepairer:
     def _determine_optimal_charge(
         self,
         current_soc: float,
-        remaining_route: List[str],
+        remaining_route: list[str],
         battery_kwh: float,
-        speed_levels: Dict[Tuple[str, str], int]
+        speed_levels: dict[tuple[str, str], int],
     ) -> float:
         """Determine how much to charge at current station."""
 
@@ -140,12 +133,12 @@ class FeasibilityRepairer:
 
     def _add_emergency_charging(
         self,
-        route_so_far: List[str],
-        available_stations: List[str],
+        route_so_far: list[str],
+        available_stations: list[str],
         battery_kwh: float,
-        speed_levels: Dict[Tuple[str, str], int],
-        current_charging: Dict[str, float]
-    ) -> Dict[str, float]:
+        speed_levels: dict[tuple[str, str], int],
+        current_charging: dict[str, float],
+    ) -> dict[str, float]:
         """Add charging at the last available station to avoid battery depletion."""
 
         # Find last station in route so far
@@ -162,9 +155,7 @@ class FeasibilityRepairer:
         return current_charging
 
     def _rebuild_solution_with_charging(
-        self,
-        original_vs: VehicleSolution,
-        charging_dict: Dict[str, float]
+        self, original_vs: VehicleSolution, charging_dict: dict[str, float]
     ) -> VehicleSolution:
         """Rebuild vehicle solution with specified charging amounts."""
 
@@ -196,9 +187,7 @@ class FeasibilityRepairer:
                 soc_after = min(1.0, current_soc + charge_amount / battery_kwh)
 
                 # Calculate charging time
-                charging_time_sec = self.params.charge_time_seconds(
-                    soc_before, soc_after, battery_kwh, current_node
-                )
+                charging_time_sec = self.params.charge_time_seconds(soc_before, soc_after, battery_kwh, current_node)
                 charging_time_min = charging_time_sec / 60.0
 
                 charging_start_times[current_node] = current_time
@@ -234,14 +223,14 @@ class FeasibilityRepairer:
             departure_times=departure_times,
             soc_at_nodes=soc_at_nodes,
             speed_levels=original_vs.speed_levels,
-            charging_start_times=charging_start_times if charging_start_times else None
+            charging_start_times=charging_start_times if charging_start_times else None,
         )
 
 
 def create_feasible_initial_solution(
     params: SingleForkParams,
     route_choice: int = 0,  # 0=upper, 1=lower
-    speed_level: int = 3    # Default to Normal
+    speed_level: int = 3,  # Default to Normal
 ) -> FleetSolution:
     """
     Create a guaranteed feasible solution by construction.
@@ -261,11 +250,11 @@ def create_feasible_initial_solution(
     """
 
     if route_choice == 0:
-        route = ['A', 'J', 'S1', 'S2', 'M', 'B']
-        stations = ['S1', 'S2']
+        route = ["A", "J", "S1", "S2", "M", "B"]
+        stations = ["S1", "S2"]
     else:
-        route = ['A', 'J', 'S3', 'M', 'B']
-        stations = ['S3']
+        route = ["A", "J", "S3", "M", "B"]
+        stations = ["S3"]
 
     vehicle_solutions = []
 
@@ -300,9 +289,7 @@ def create_feasible_initial_solution(
                     charging_amounts[current_node] = charge_kwh
 
                     # Calculate charging time
-                    charging_time_sec = params.charge_time_seconds(
-                        current_soc, target_soc, battery_kwh, current_node
-                    )
+                    charging_time_sec = params.charge_time_seconds(current_soc, target_soc, battery_kwh, current_node)
                     current_time += charging_time_sec / 60.0
                     current_soc = target_soc
                     departure_times[current_node] = current_time
@@ -368,13 +355,12 @@ def create_feasible_initial_solution(
             arrival_times=arrival_times,
             departure_times=departure_times,
             soc_at_nodes=soc_at_nodes,
-            speed_levels=speed_levels
+            speed_levels=speed_levels,
         )
 
         vehicle_solutions.append(vs)
 
-    solution = FleetSolution(
-        vehicle_solutions=vehicle_solutions, params=params)
+    solution = FleetSolution(vehicle_solutions=vehicle_solutions, params=params)
 
     # Process queues to handle station capacity
     solution = process_station_queues(solution, params)
