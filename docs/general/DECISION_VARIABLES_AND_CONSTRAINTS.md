@@ -136,7 +136,6 @@ s_{i,e} = speed level chosen by vehicle i on edge e
 **Code Reference**:
 
 ```python
-# Example from SPEED_LEVELS_GUIDE.md
 speed_levels = {
     ('A', 'J'): 3,    # Normal speed on first segment
     ('J', 'S1'): 5,   # Very fast on highway
