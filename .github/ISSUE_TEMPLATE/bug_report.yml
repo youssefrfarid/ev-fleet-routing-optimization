@@ -1,0 +1,60 @@
+name: Bug report
+description: Report behavior that does not match the README or the paper.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For security problems, do not use this form; follow SECURITY.md instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The commands, in order, or a failing test.
+      placeholder: |
+        1. uv run python scripts/run_case_studies.py --cases double_baseline --algorithms ga --seed 3
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Release or commit
+      description: The release tag or commit SHA you ran.
+      placeholder: v2.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you see it?
+      options:
+        - An optimizer (SA, GA, PSO, TLBO, DQN)
+        - The model (charging, queues, cost)
+        - Benchmark scripts or results
+        - Streamlit app
+        - Tests (uv run pytest)
+        - Paper or documentation
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output or test failure
+      description: Paste the terminal output or the pytest failure.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
