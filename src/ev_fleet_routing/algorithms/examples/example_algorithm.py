@@ -14,12 +14,10 @@ import sys
 from pathlib import Path
 
 # Ensure repository root is on sys.path when executed directly
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
+PROJECT_ROOT = Path.cwd()
 
-from common.visualization import generate_dashboard
-from common.params import make_toy_params
+from ev_fleet_routing.common.visualization import generate_dashboard
+from ev_fleet_routing.common.params import make_toy_params
 
 def run_my_algorithm():
     """
@@ -36,7 +34,7 @@ def run_my_algorithm():
     # solution = tabu_search(params)
     
     # For demonstration, use SA
-    from algorithms.sa.simulated_annealing import simulated_annealing
+    from ev_fleet_routing.algorithms.sa.simulated_annealing import simulated_annealing
     result = simulated_annealing(params, seed=42, verbose=False)
     solution = result.best_solution
     

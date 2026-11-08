@@ -26,18 +26,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 # Allow running directly via `python algorithms/ga/genetic_algorithm.py`
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
+PROJECT_ROOT = Path.cwd()
 
-from common.objectives import (
+from ev_fleet_routing.common.objectives import (
     FleetSolution,
     objective_weighted,
 )
-from common.params import SingleForkParams, make_toy_params, make_double_fork_params
+from ev_fleet_routing.common.params import SingleForkParams, make_toy_params, make_double_fork_params
 
 # Import reusable components from simulated annealing
-from algorithms.sa.simulated_annealing import (
+from ev_fleet_routing.algorithms.sa.simulated_annealing import (
     VehiclePlan,
     build_solution_from_plans,
     _generate_random_initial_plans,
@@ -737,7 +735,7 @@ def run_ga_demo(seed: Optional[int] = None, visualize: bool = True) -> GAResult:
     )
     
     if visualize:
-        from common.visualization import generate_dashboard
+        from ev_fleet_routing.common.visualization import generate_dashboard
         generate_dashboard(result.best_solution, params, "ga_single_fork_solution.html", "Genetic Algorithm")
         print("\n📊 Solution dashboard saved to: ga_single_fork_solution.html")
     
@@ -775,7 +773,7 @@ def run_ga_double_fork_demo(seed: Optional[int] = None, visualize: bool = True) 
     )
     
     if visualize:
-        from common.visualization import generate_dashboard
+        from ev_fleet_routing.common.visualization import generate_dashboard
         generate_dashboard(result.best_solution, params, "ga_double_fork_solution.html", "Genetic Algorithm")
         print("\n📊 Solution dashboard saved to: ga_double_fork_solution.html")
     

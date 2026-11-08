@@ -14,22 +14,20 @@ from dataclasses import dataclass, field
 from typing import List, Dict, Optional
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
+PROJECT_ROOT = Path.cwd()
 
-from common.params import DoubleForkParams, make_double_fork_params
-from common.objectives import FleetSolution, VehicleSolution, objective_weighted
+from ev_fleet_routing.common.params import DoubleForkParams, make_double_fork_params
+from ev_fleet_routing.common.objectives import FleetSolution, VehicleSolution, objective_weighted
 
-from algorithms.rl.ev_routing_env import EVRoutingEnv
+from ev_fleet_routing.algorithms.rl.ev_routing_env import EVRoutingEnv
 
 # Import custom RL repair (works with double-fork topology)
-from algorithms.rl.rl_repair import repair_rl_solution
+from ev_fleet_routing.algorithms.rl.rl_repair import repair_rl_solution
 
 # Check PyTorch availability
 try:
     import torch
-    from algorithms.rl.dqn_agent import DQNAgent, train_dqn  # noqa: F401
+    from ev_fleet_routing.algorithms.rl.dqn_agent import DQNAgent, train_dqn  # noqa: F401
     TORCH_AVAILABLE = True
 except ImportError:
     TORCH_AVAILABLE = False

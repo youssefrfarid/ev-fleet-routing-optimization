@@ -27,19 +27,17 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 # Allow running directly via `python algorithms/pso/particle_swarm.py`
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
+PROJECT_ROOT = Path.cwd()
 
-from common.objectives import (
+from ev_fleet_routing.common.objectives import (
     FleetSolution,
     objective_makespan,
     objective_total_cost,
     objective_weighted,
     process_station_queues,
 )
-from common.params import SingleForkParams, make_double_fork_params, make_toy_params
-from algorithms.sa.simulated_annealing import (
+from ev_fleet_routing.common.params import SingleForkParams, make_double_fork_params, make_toy_params
+from ev_fleet_routing.algorithms.sa.simulated_annealing import (
     VehiclePlan,
     _ensure_speed_defaults,
     _ensure_station_exists,
@@ -516,7 +514,7 @@ def _resolve_plot_path(
         return None
     if override:
         return Path(override)
-    project_root = Path(__file__).resolve().parents[2]
+    project_root = Path.cwd()
     return project_root / "outputs" / "plots" / default_filename
 
 
@@ -554,7 +552,7 @@ def run_pso_single_fork_demo(
     )
 
     if visualize:
-        from common.visualization import generate_dashboard
+        from ev_fleet_routing.common.visualization import generate_dashboard
 
         generate_dashboard(
             result.best_solution,
@@ -600,7 +598,7 @@ def run_pso_double_fork_demo(
     )
 
     if visualize:
-        from common.visualization import generate_dashboard
+        from ev_fleet_routing.common.visualization import generate_dashboard
 
         generate_dashboard(
             result.best_solution,

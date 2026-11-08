@@ -9,10 +9,8 @@ from pathlib import Path
 
 # Allow running via `python scripts/test_realistic_params.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
 
-from common.params import make_toy_params
+from ev_fleet_routing.common.params import make_toy_params
 
 
 def test_realistic_values():

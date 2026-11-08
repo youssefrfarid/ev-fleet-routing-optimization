@@ -29,18 +29,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 # Allow running directly via `python algorithms/tlbo/teaching_learning_optimization.py`
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
+PROJECT_ROOT = Path.cwd()
 
-from common.objectives import (
+from ev_fleet_routing.common.objectives import (
     FleetSolution,
     objective_weighted,
 )
-from common.params import SingleForkParams, make_double_fork_params
+from ev_fleet_routing.common.params import SingleForkParams, make_double_fork_params
 
 # Import reusable components from simulated annealing
-from algorithms.sa.simulated_annealing import (
+from ev_fleet_routing.algorithms.sa.simulated_annealing import (
     VehiclePlan,
     build_solution_from_plans,
     _ensure_speed_defaults,
@@ -48,7 +46,7 @@ from algorithms.sa.simulated_annealing import (
 )
 
 # Import repair utilities from GA
-from algorithms.ga.genetic_algorithm import (
+from ev_fleet_routing.algorithms.ga.genetic_algorithm import (
     create_initial_population,
     evaluate_population,
     repair_individual,
@@ -614,7 +612,7 @@ def run_tlbo_double_fork_demo(seed: Optional[int] = None, visualize: bool = True
     )
     
     if visualize:
-        from common.visualization import generate_dashboard
+        from ev_fleet_routing.common.visualization import generate_dashboard
         output_path = PROJECT_ROOT / "outputs" / "plots" / "tlbo_double_fork_solution.html"
         generate_dashboard(result.best_solution, params, str(output_path), "TLBO")
         print(f"\n📊 Solution dashboard saved to: {output_path}")

@@ -19,12 +19,10 @@ import numpy as np
 
 # Allow running directly via `python algorithms/pso/pso_parameter_sweep.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
 
-from common.objectives import objective_makespan, objective_total_cost, objective_weighted
-from common.params import make_double_fork_params
-from algorithms.pso.particle_swarm import particle_swarm_optimization
+from ev_fleet_routing.common.objectives import objective_makespan, objective_total_cost, objective_weighted
+from ev_fleet_routing.common.params import make_double_fork_params
+from ev_fleet_routing.algorithms.pso.particle_swarm import particle_swarm_optimization
 
 RESULTS_PATH = PROJECT_ROOT / "outputs" / "csv" / "pso_parameter_sweep.csv"
 FIGURE_PATH = PROJECT_ROOT / "outputs" / "plots" / "pso_parameter_sweep.png"

@@ -3,8 +3,8 @@ Simple double-fork compatible repair for RL solutions.
 This ensures RL produces feasible solutions by adding sufficient charging.
 """
 
-from common.params import DoubleForkParams
-from common.objectives import FleetSolution, VehicleSolution, process_station_queues
+from ev_fleet_routing.common.params import DoubleForkParams
+from ev_fleet_routing.common.objectives import FleetSolution, VehicleSolution, process_station_queues
 
 
 def repair_rl_solution(solution: FleetSolution, params: DoubleForkParams) -> FleetSolution:

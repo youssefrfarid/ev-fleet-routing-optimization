@@ -12,8 +12,8 @@ minimizing changes to the original solution.
 """
 
 from typing import List, Dict, Tuple
-from common.params import SingleForkParams
-from common.objectives import VehicleSolution, FleetSolution, process_station_queues
+from ev_fleet_routing.common.params import SingleForkParams
+from ev_fleet_routing.common.objectives import VehicleSolution, FleetSolution, process_station_queues
 
 
 class FeasibilityRepairer:

@@ -40,7 +40,7 @@ from __future__ import annotations
 from typing import List, Dict, Tuple, Optional
 from dataclasses import dataclass
 import numpy as np
-from common.params import SingleForkParams
+from ev_fleet_routing.common.params import SingleForkParams
 
 
 @dataclass

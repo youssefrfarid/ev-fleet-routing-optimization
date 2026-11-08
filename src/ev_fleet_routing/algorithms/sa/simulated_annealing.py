@@ -21,17 +21,15 @@ from typing import Dict, List, Sequence, Tuple
 import matplotlib.pyplot as plt
 
 # Allow running directly via `python algorithms/sa/simulated_annealing.py`
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
+PROJECT_ROOT = Path.cwd()
 
-from common.objectives import (
+from ev_fleet_routing.common.objectives import (
     FleetSolution,
     VehicleSolution,
     objective_weighted,
     process_station_queues,
 )
-from common.params import SingleForkParams, DoubleForkParams, make_toy_params, make_double_fork_params
+from ev_fleet_routing.common.params import SingleForkParams, DoubleForkParams, make_toy_params, make_double_fork_params
 
 
 Edge = Tuple[str, str]
@@ -825,7 +823,7 @@ def run_demo(
     )
     
     if visualize:
-        from common.visualization import generate_dashboard
+        from ev_fleet_routing.common.visualization import generate_dashboard
         generate_dashboard(result.best_solution, params, "solution_dashboard.html")
         
     return result
@@ -845,7 +843,7 @@ def run_double_fork_demo(
     )
     
     if visualize:
-        from common.visualization import generate_dashboard
+        from ev_fleet_routing.common.visualization import generate_dashboard
         generate_dashboard(result.best_solution, params, "double_fork_dashboard.html")
         
     return result

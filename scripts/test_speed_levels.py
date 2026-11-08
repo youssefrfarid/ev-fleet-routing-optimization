@@ -13,11 +13,9 @@ from typing import Tuple
 
 # Allow running directly via `python scripts/test_speed_levels.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
 
-from common.params import make_toy_params
-from common.objectives import VehicleSolution, FleetSolution
+from ev_fleet_routing.common.params import make_toy_params
+from ev_fleet_routing.common.objectives import VehicleSolution, FleetSolution
 
 
 def show_speed_bounds(edge: Tuple[str, str]) -> None:

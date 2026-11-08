@@ -17,12 +17,10 @@ from typing import Callable, Dict, List, Sequence
 
 # Allow running directly via `python algorithms/pso/pso_experiments.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
 
-from common.objectives import objective_makespan, objective_total_cost, objective_weighted
-from common.params import SingleForkParams, make_double_fork_params, make_toy_params
-from algorithms.pso.particle_swarm import particle_swarm_optimization
+from ev_fleet_routing.common.objectives import objective_makespan, objective_total_cost, objective_weighted
+from ev_fleet_routing.common.params import SingleForkParams, make_double_fork_params, make_toy_params
+from ev_fleet_routing.algorithms.pso.particle_swarm import particle_swarm_optimization
 
 # Parameter grids (can be adjusted to taste)
 SWARM_SIZE_OPTIONS = [20, 40, 80]

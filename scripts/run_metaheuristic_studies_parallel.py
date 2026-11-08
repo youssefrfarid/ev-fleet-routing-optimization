@@ -18,20 +18,18 @@ from multiprocessing import Pool, cpu_count
 
 # Make repository root importable
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
 
-from common.case_studies import get_case_study, list_case_studies
-from common.objectives import (
+from ev_fleet_routing.common.case_studies import get_case_study, list_case_studies
+from ev_fleet_routing.common.objectives import (
     FleetSolution,
     objective_makespan,
     objective_total_cost,
     objective_weighted,
 )
-from algorithms.pso.particle_swarm import particle_swarm_optimization
-from algorithms.sa.simulated_annealing import simulated_annealing
-from algorithms.ga.genetic_algorithm import genetic_algorithm
-from algorithms.tlbo.teaching_learning_optimization import tlbo
+from ev_fleet_routing.algorithms.pso.particle_swarm import particle_swarm_optimization
+from ev_fleet_routing.algorithms.sa.simulated_annealing import simulated_annealing
+from ev_fleet_routing.algorithms.ga.genetic_algorithm import genetic_algorithm
+from ev_fleet_routing.algorithms.tlbo.teaching_learning_optimization import tlbo
 
 OUTPUT_DIR = PROJECT_ROOT / "outputs" / "metaheuristic_results"
 

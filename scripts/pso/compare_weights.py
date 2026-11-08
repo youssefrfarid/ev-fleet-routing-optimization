@@ -21,11 +21,9 @@ import matplotlib.pyplot as plt
 
 # Allow running directly via `python algorithms/pso/compare_weights.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
 
-from common.params import SingleForkParams, make_double_fork_params
-from algorithms.pso.particle_swarm import PSOResult, particle_swarm_optimization
+from ev_fleet_routing.common.params import SingleForkParams, make_double_fork_params
+from ev_fleet_routing.algorithms.pso.particle_swarm import PSOResult, particle_swarm_optimization
 
 
 @dataclass

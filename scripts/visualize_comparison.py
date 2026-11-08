@@ -12,16 +12,14 @@ from pathlib import Path
 
 # Allow running as `python scripts/visualize_comparison.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
 
-from common.objectives import (
+from ev_fleet_routing.common.objectives import (
     FleetSolution,
     objective_makespan,
     objective_total_cost,
     objective_weighted,
 )
-from common.params import SingleForkParams
+from ev_fleet_routing.common.params import SingleForkParams
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PLOTS_DIR = PROJECT_ROOT / "outputs" / "plots"
@@ -52,7 +50,7 @@ def create_comparison_visualization(
     ga_metrics = calculate_all_metrics(ga_solution, params)
     
     # Generate individual solution dashboards
-    from common.visualization import generate_dashboard
+    from ev_fleet_routing.common.visualization import generate_dashboard
     
     sa_dashboard = PLOTS_DIR / "sa_solution_detail.html"
     ga_dashboard = PLOTS_DIR / "ga_solution_detail.html"
@@ -764,7 +762,7 @@ if __name__ == "__main__":
     print("Running comparison and generating visualization...")
     sa_result, ga_result, sa_time, ga_time = compare_algorithms_double_fork(seed=42, verbose=False)
 
-    from common.params import make_double_fork_params
+    from ev_fleet_routing.common.params import make_double_fork_params
     params = make_double_fork_params()
 
     output_file = create_comparison_visualization(sa_result, ga_result, params, sa_time, ga_time)

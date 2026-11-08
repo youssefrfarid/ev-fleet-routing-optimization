@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Dict, List
 
-from common.params import DoubleForkParams, SingleForkParams, make_double_fork_params, make_toy_params
+from ev_fleet_routing.common.params import DoubleForkParams, SingleForkParams, make_double_fork_params, make_toy_params
 
 
 def _build_double_fork_baseline() -> DoubleForkParams:

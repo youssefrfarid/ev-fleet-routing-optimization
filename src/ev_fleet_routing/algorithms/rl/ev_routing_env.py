@@ -17,11 +17,9 @@ from typing import Dict, List, Tuple, Optional, Any
 import numpy as np
 
 # Allow running directly
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
+PROJECT_ROOT = Path.cwd()
 
-from common.params import DoubleForkParams, make_double_fork_params
+from ev_fleet_routing.common.params import DoubleForkParams, make_double_fork_params
 
 
 # ============================================================================

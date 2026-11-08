@@ -18,8 +18,8 @@ Features:
 import json
 from pathlib import Path
 
-from common.objectives import FleetSolution
-from common.params import SingleForkParams
+from ev_fleet_routing.common.objectives import FleetSolution
+from ev_fleet_routing.common.params import SingleForkParams
 
 
 def generate_dashboard(
@@ -151,7 +151,7 @@ def generate_dashboard(
     # Write file (default to outputs/plots when a relative name is provided)
     output_path = Path(output_file)
     if not output_path.is_absolute():
-        project_root = Path(__file__).resolve().parents[1]
+        project_root = Path.cwd()
         output_path = project_root / "outputs" / "plots" / output_file
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(html, encoding='utf-8')

@@ -27,11 +27,9 @@ except ImportError:
     TORCH_AVAILABLE = False
     print("PyTorch not available. Install with: pip install torch")
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
+PROJECT_ROOT = Path.cwd()
 
-from algorithms.rl.ev_routing_env import EVRoutingEnv
+from ev_fleet_routing.algorithms.rl.ev_routing_env import EVRoutingEnv
 
 
 # ============================================================================

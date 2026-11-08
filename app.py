@@ -23,11 +23,9 @@ from plotly.subplots import make_subplots
 
 # Add project root to path
 PROJECT_ROOT = Path(__file__).resolve().parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
 
-from common.params import make_double_fork_params
-from common.objectives import objective_weighted, objective_makespan, objective_total_cost
+from ev_fleet_routing.common.params import make_double_fork_params
+from ev_fleet_routing.common.objectives import objective_weighted, objective_makespan, objective_total_cost
 
 
 # ============================================================================
@@ -91,11 +89,11 @@ st.markdown("""
 @st.cache_resource
 def get_algorithms():
     """Lazy load algorithm modules."""
-    from algorithms.sa.simulated_annealing import simulated_annealing
-    from algorithms.ga.genetic_algorithm import genetic_algorithm
-    from algorithms.pso.particle_swarm import particle_swarm_optimization
-    from algorithms.tlbo.teaching_learning_optimization import tlbo
-    from algorithms.rl.rl_optimizer import rl_optimization
+    from ev_fleet_routing.algorithms.sa.simulated_annealing import simulated_annealing
+    from ev_fleet_routing.algorithms.ga.genetic_algorithm import genetic_algorithm
+    from ev_fleet_routing.algorithms.pso.particle_swarm import particle_swarm_optimization
+    from ev_fleet_routing.algorithms.tlbo.teaching_learning_optimization import tlbo
+    from ev_fleet_routing.algorithms.rl.rl_optimizer import rl_optimization
     
     return {
         "SA": simulated_annealing,
