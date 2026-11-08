@@ -10,7 +10,7 @@
 \usepackage{siunitx}
 \usepackage{subcaption}
 \usepackage{multirow}
-\graphicspath{{source/extracted_images/}}
+\graphicspath{{figures/}{source/extracted_images/}}
 
 \begin{document}
 
@@ -46,7 +46,7 @@ Cairo, Egypt}
 \maketitle
 
 \begin{abstract}
-This paper presents a comprehensive study on optimizing electric vehicle (EV) fleet routing and charging operations using four metaheuristic algorithms and a deep reinforcement learning approach. The problem is formulated as a multi-objective optimization task that minimizes both fleet makespan and total charging cost subject to nonlinear state-of-charge--dependent charging physics, shared station capacity with first-come, first-served queuing, and a continuous speed choice on every road. Simulated Annealing (SA), a Genetic Algorithm (GA), Particle Swarm Optimization (PSO) with adaptive inertia, Teaching-Learning Based Optimization (TLBO), and a Deep Q-Network (DQN) agent are implemented and evaluated across single-fork and double-fork network topologies with 3--7 heterogeneous EVs. PSO achieves the lowest weighted objective on uncongested scenarios (274.25 vs.\ 291.55 for GA), while GA demonstrates superior robustness under congested conditions (2321.90 vs.\ 3447.87 for PSO). TLBO provides a competitive parameter-free alternative, consistently outperforming SA by 10--25\%. The DQN agent achieves the fastest makespans but incurs 183--199\% higher charging costs than PSO. A hyperparameter grid search over 243 PSO configurations reveals that light inertia ($w=0.3$--$0.6$) with symmetric cognitive/social coefficients yields optimal trade-offs, and adaptive inertia improves convergence by 16\% over static schedules.
+This paper presents a comprehensive study on optimizing electric vehicle (EV) fleet routing and charging operations using four metaheuristic algorithms and a deep reinforcement learning approach. The problem is formulated as a multi-objective optimization task that minimizes both fleet makespan and total charging cost subject to nonlinear state-of-charge--dependent charging physics, shared station capacity with first-come, first-served queuing, and a continuous speed choice on every road. Simulated Annealing (SA), a Genetic Algorithm (GA), Particle Swarm Optimization (PSO) with adaptive inertia, Teaching-Learning Based Optimization (TLBO), and a Deep Q-Network (DQN) agent are implemented and evaluated on eight scenarios across single-fork and double-fork networks with 4--7 heterogeneous EVs, over 10 random seeds each. GA is the most dependable optimizer: it has the best mean weighted objective in six of eight scenarios and the smallest spread in all eight, and it is significantly better than every other algorithm under congestion (2331.8 vs.\ 3183.7 for the next best) and high demand. PSO wins the two small-fleet scenarios in which charging is scarce or expensive (1361.9 vs.\ 1807.7 for GA on the sparse network) and finds the best single run in four other scenarios, but its results vary 2--16 times more across seeds than GA's. TLBO and SA never lead. The DQN agent has the highest objective in every scenario it supports, paying 3.2--4.0 times GA's charging cost. A hyperparameter grid search over 243 PSO configurations reveals that light inertia ($w=0.3$--$0.6$) with symmetric cognitive/social coefficients yields optimal trade-offs, and adaptive inertia improves convergence by 16\% over static schedules.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -61,7 +61,9 @@ This temporal coupling is the defining feature of the cooperative EV fleet routi
 
 Recent literature has addressed various facets of this problem. Froger et al.~\cite{froger2022} introduced a flow-based formulation for deterministic station capacity in the E-VRP-NL-C. Kancharla and Ramadurai~\cite{kancharla2020} extended the model with load-dependent discharging rates. Keskin et al.~\cite{keskin2021} modeled stochastic waiting times using M/G/1 queueing theory, while Karakati\v{c}~\cite{karakatic2021} proposed a two-layer genetic algorithm for multi-depot scenarios with nonlinear charging.
 
-This work makes four contributions: (1)~a unified problem formulation incorporating nonlinear SOC-dependent charging, first-come, first-served queuing at capacity-constrained stations, and a continuous speed choice on every road; (2)~implementation and comparative analysis of four metaheuristic algorithms---SA, GA, PSO with adaptive inertia, and TLBO; (3)~development of a Deep Q-Network reinforcement learning approach as an alternative machine learning solution; and (4)~extensive experimental evaluation across eight scenarios of increasing complexity on single-fork and double-fork network topologies.
+This work makes four contributions: (1)~a unified problem formulation incorporating nonlinear SOC-dependent charging, first-come, first-served queuing at capacity-constrained stations, and a continuous speed choice on every road; (2)~implementation and comparative analysis of four metaheuristic algorithms---SA, GA, PSO with adaptive inertia, and TLBO; (3)~development of a Deep Q-Network reinforcement learning approach as an alternative machine learning solution; and (4)~an evaluation across eight scenarios of increasing complexity on single-fork and double-fork network topologies, over 10 seeds per algorithm with nonparametric significance tests.
+
+\emph{Revision note.} This version corrects four errors in the simulation used for the first version of this paper: station queues ignored delays carried from earlier stations and let a delayed vehicle lose its charging time; cost was billed on battery energy instead of grid energy; a missing edge speed was built at 40\,km/h but evaluated at 80\,km/h; and the GA and TLBO results depended on Python's per-process string hashing, so they could not be reproduced. All results were regenerated with the corrected code over 10 seeds, and they replace the single-seed results of the first version. The code, every run, and the scripts that build each table and figure are available at \url{https://github.com/youssefrfarid/ev-fleet-routing-optimization}.
 
 \section{Problem Formulation}
 
@@ -182,86 +184,22 @@ Algorithm parameters are set as: SA ($T_0=60$, $\alpha=0.92$ per 30 iterations, 
 
 \section{Results and Discussion}
 
-\subsection{Metaheuristic Performance Comparison}
+\subsection{Benchmark Results}
 
-Table~\ref{tab:meta} presents results for SA, GA, PSO, and TLBO across five network configurations. PSO achieves the best weighted objective in 4 of 5 scenarios, with improvements of 6--40\% over the next-best algorithm. GA shows the fastest makespans in larger fleet scenarios, while TLBO consistently outperforms SA by 10--25\% despite having no tunable parameters.
+Table~\ref{tab:benchmark} reports the weighted objective of every algorithm on every scenario over seeds 0--9, and Fig.~\ref{fig:boxplots} shows the spread of the 10 runs. A Friedman test rejects equal performance in every scenario ($p < 0.001$). We then compare each algorithm with the best one using Wilcoxon signed-rank tests over the paired seeds, with Holm correction.
 
-\begin{table}[H]
+\input{generated/benchmark_table}
+
+\begin{figure*}[t]
 \centering
-\caption{Metaheuristic Performance (Selected Scenarios)}
-\label{tab:meta}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{llccc}
-\toprule
-\textbf{Scenario} & \textbf{Alg.} & \textbf{$f$} & \textbf{Mksp (min)} & \textbf{Cost (EGP)} \\
-\midrule
-\multirow{4}{*}{Single-Small} & SA & 757.2 & 304.2 & 453.1 \\
- & GA & 291.6 & 271.6 & 20.0 \\
- & PSO & \textbf{274.3} & 274.3 & 0.0 \\
- & TLBO & 363.6 & 285.4 & 78.2 \\
-\midrule
-\multirow{4}{*}{Dbl-Balanced} & SA & 2925.2 & 495.8 & 2429.4 \\
- & GA & 2089.1 & 493.3 & 1595.8 \\
- & PSO & \textbf{1856.2} & 516.0 & 1340.2 \\
- & TLBO & 2742.4 & 492.9 & 2249.4 \\
-\midrule
-\multirow{4}{*}{Dbl-Premium} & SA & 2803.8 & 502.8 & 2301.0 \\
- & GA & 1919.9 & 469.9 & 1450.0 \\
- & PSO & \textbf{1254.5} & 513.3 & 741.2 \\
- & TLBO & 2453.3 & 472.8 & 1980.6 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\includegraphics[width=\textwidth]{weighted_by_case.pdf}
+\caption{Weighted objective of each algorithm over 10 seeds per scenario. GA has the smallest standard deviation in every scenario; PSO leads on Double-Sparse and Double-Premium.}
+\label{fig:boxplots}
+\end{figure*}
 
-\subsection{Complete Algorithm Comparison Including RL}
+GA has the best mean in six scenarios and the smallest standard deviation in all eight. Under congestion and high demand it is significantly better than every other algorithm: on Double-Congested its mean of 2331.8 is 27\% below the next best (TLBO, 3183.7), with a makespan of 490.4\,min and a charging cost of 1841.4\,EGP. PSO is significantly best on Double-Sparse (1361.9 vs.\ 1807.7 for GA) and Double-Premium (1378.7 vs.\ 1876.0), the two scenarios with four vehicles and scarce or expensive charging, where its plans charge less (840.0 and 858.7\,EGP on average) at the price of later arrivals (521.8 and 519.9\,min). On Single-Small, Single-Large, Double-Baseline, and Double-Balanced, PSO is not significantly worse than GA and finds the best single run, but its standard deviation is 3--16 times GA's.
 
-Table~\ref{tab:all} extends the analysis to include the DQN agent across three double-fork case studies. The RL approach consistently achieves the fastest makespans (473--482\,min) but incurs 183--199\% higher charging costs than PSO due to the reward function weighting completion heavily ($R_{\text{complete}}=100$) relative to charging cost penalties ($\lambda=1$).
-
-\begin{table}[H]
-\centering
-\caption{All Algorithms on Double-Fork Scenarios}
-\label{tab:all}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{llccc}
-\toprule
-\textbf{Scenario} & \textbf{Alg.} & \textbf{$f$} & \textbf{Mksp (min)} & \textbf{Cost (EGP)} \\
-\midrule
-\multirow{5}{*}{Baseline (3)} & SA & 2885.0 & 497.1 & 2388.0 \\
- & GA & 1805.8 & 475.5 & 1330.2 \\
- & PSO & \textbf{1483.6} & 520.7 & 962.9 \\
- & TLBO & 2386.7 & 486.1 & 1900.6 \\
- & RL & 4697.9 & \textbf{473.1} & 4224.7 \\
-\midrule
-\multirow{5}{*}{Congested (6)} & SA & 3495.1 & 551.5 & 2943.6 \\
- & GA & \textbf{2321.9} & 487.2 & 1834.7 \\
- & PSO & 3447.9 & 562.5 & 2885.4 \\
- & TLBO & 3150.9 & 500.8 & 2650.1 \\
- & RL & 5868.1 & \textbf{468.2} & 5399.9 \\
-\midrule
-\multirow{5}{*}{High Dem.\ (7)} & SA & 4657.3 & 505.5 & 4151.8 \\
- & GA & \textbf{2851.3} & 486.7 & 2364.6 \\
- & PSO & 4073.0 & 502.9 & 3570.0 \\
- & TLBO & 3644.5 & 495.7 & 3148.7 \\
- & RL & 7563.9 & \textbf{482.1} & 7081.8 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Fig.~\ref{fig:benchmark} visualizes the four-algorithm benchmark on a representative double-fork scenario, showing PSO's advantage in weighted objective and total cost alongside GA's competitive makespan. Fig.~\ref{fig:casestudies} provides a comprehensive breakdown across all three case studies including queue time, charging time, and energy delivered, revealing that SA consistently incurs the highest queue and charging times while GA maintains the lowest across congested scenarios.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\columnwidth]{page17_img4.jpeg}
-\caption{Benchmark comparison of PSO, GA, and SA on the double-fork baseline. PSO achieves the lowest weighted objective and cost.}
-\label{fig:benchmark}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\columnwidth]{page17_img1.jpeg}
-\caption{Case study comparison (SA vs.\ GA vs.\ PSO) across single baseline, congested grid, and high-demand scenarios showing weighted objective, makespan, cost, and queue time.}
-\label{fig:casestudies}
-\end{figure}
+TLBO has a lower mean than SA in seven of eight scenarios, by 26--38\% on the single-fork network but by less than 7\% on the double-fork network, and SA is slightly better on Double-High Demand. The DQN agent has the highest objective in every double-fork scenario. Its charging cost is 3.2--4.0 times GA's, and its makespan is the shortest only on Double-Premium (465.1\,min).
 
 \subsection{PSO Convergence and Hyperparameter Sensitivity}
 
@@ -283,23 +221,14 @@ A grid search over 27 hyperparameter configurations (Fig.~\ref{fig:gridsearch}) 
 \label{fig:gridsearch}
 \end{figure}
 
-\subsection{Final Five-Algorithm Comparison}
-
-Fig.~\ref{fig:final} presents the comprehensive comparison of all five algorithms across the three double-fork case studies. Key findings include:
+\subsection{Summary of Findings}
 
 \begin{itemize}
-\item \textbf{PSO dominates uncongested scenarios}, achieving 18--40\% lower weighted objectives than the next-best algorithm by minimizing charging costs.
-\item \textbf{GA shows superior robustness under congestion}, maintaining consistent performance as fleet size increases from 3 to 7 EVs.
-\item \textbf{TLBO provides a parameter-free alternative}, consistently outperforming SA while requiring no tuning effort.
-\item \textbf{RL achieves the fastest makespans} (1--5\% faster than best metaheuristic) but exhibits the highest total costs due to insufficient reward balancing.
+\item \textbf{GA is the dependable choice}: best mean in six of eight scenarios, the smallest spread in all eight, and significantly better than every other algorithm under congestion and high demand.
+\item \textbf{PSO wins small fleets with scarce or expensive charging} (Double-Sparse, Double-Premium) and finds the best single runs elsewhere, but varies strongly from seed to seed.
+\item \textbf{TLBO beats SA on the single-fork network} by 26--38\% but is within 7\% of SA on the double-fork network.
+\item \textbf{DQN is not competitive} on the weighted objective: its learned policy charges 3.2--4.0 times as much as GA's plans and is rarely faster.
 \end{itemize}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\columnwidth]{page23_img1.jpeg}
-\caption{Five-algorithm comparison across double-fork scenarios. GA maintains the lowest cost under congestion, while RL has the highest cost but lowest queue times.}
-\label{fig:final}
-\end{figure}
 
 \subsection{Parameter Sensitivity Analysis}
 
@@ -334,11 +263,11 @@ Table~\ref{tab:sensitivity} summarizes the impact of parameter tuning. GA perfor
 
 \section{Discussion}
 
-The experimental results reveal a clear \emph{no-free-lunch} pattern in EV fleet optimization: no single algorithm dominates across all scenarios. PSO's swarm-based exploration excels when charging decisions are the primary bottleneck (uncongested scenarios), but its performance degrades significantly under station congestion---from best to third-best---because queue penalties create a rugged fitness landscape that swarm dynamics struggle to navigate.
+The results still show that no single algorithm dominates, but the dividing line differs from the first version of this paper. PSO's advantage appears when few vehicles compete for scarce or expensive charging: it finds plans that buy little energy, and with four vehicles the resulting queues stay short. With five or more vehicles its best runs remain strong, but its worst runs are far worse, which widens its spread. One plausible reading is that the swarm converges early on one region of the search space, which costs more once interactions between vehicles make the landscape rugged.
 
-GA's population-based approach with route-diversifying crossover operators provides the mechanism to escape these congested local minima, making it the preferred choice for peak-demand operations. TLBO's performance, while not the best in any scenario, is remarkable given its complete absence of tunable hyperparameters---a significant practical advantage for fleet operators without optimization expertise.
+GA's per-vehicle crossover recombines complete vehicle plans from two parents, so good routing and charging decisions for one vehicle survive while others change. This is a plausible reason for its low variance and its lead under congestion. TLBO, which has no tunable parameters, is a reasonable default on small networks but brings little over SA on the double-fork network.
 
-The RL agent's behavior---achieving fastest makespans at exorbitant charging costs---highlights a fundamental challenge in reward engineering for multi-objective problems. The learned policy effectively optimizes for rapid network traversal but fails to develop nuanced charging strategies within the 500-episode training budget.
+The DQN agent's high cost follows from its reward. The reward weights one minute of makespan by $1/300$ and one EGP of cost by $0.5/1000$, so cost is about 6.7 times cheaper to the agent than in the objective $f$, where both weigh 1.0. A reward aligned with $f$ is the first change to try.
 
 A promising future direction is \emph{hybrid optimization}, using GA to quickly locate diverse high-quality candidate solutions, then refining each with SA's intensive local search. Additionally, combining GA mutation operators with PSO velocity updates may help overcome queue-induced congestion penalties.
 
@@ -347,10 +276,10 @@ A promising future direction is \emph{hybrid optimization}, using GA to quickly 
 This paper presented a comprehensive comparative study of five optimization approaches for cooperative EV fleet routing and charging. The key algorithm selection guidelines for practitioners are:
 
 \begin{enumerate}
-\item \textbf{Uncongested operations:} PSO ($18$--$40\%$ improvement over alternatives).
-\item \textbf{Congested/high-demand periods:} GA (robust to queue constraints).
-\item \textbf{Limited tuning resources:} TLBO (parameter-free, competitive results).
-\item \textbf{Time-critical applications:} RL (fastest makespan, requires reward engineering for cost control).
+\item \textbf{Default and congested operations:} GA (best mean in six of eight scenarios, lowest variance).
+\item \textbf{Small fleets with scarce or expensive charging:} PSO, run with several seeds because single runs vary widely.
+\item \textbf{Limited tuning resources on small networks:} TLBO (parameter-free).
+\item \textbf{Reinforcement learning:} not yet competitive; it needs a reward aligned with the cost objective.
 \end{enumerate}
 
 The adaptive inertia schedule for PSO improves convergence by 16\% and should be adopted as a default strategy. Future work will investigate stochastic travel times, Pareto-optimal formulations, and hybrid GA--PSO strategies that combine population diversity with swarm refinement.
