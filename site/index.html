@@ -315,35 +315,54 @@
     }
 
 
-    .reality-canvas, .reality-modes { display: none; }
+    /* Adapted from dashsplat (Apache-2.0, Copyright 2026 Ryan Vogel), see third_party/dashsplat */
+    .reality-canvas, .reality-modes, .reality-hud { display: none; }
+    .scene-note { position: absolute; z-index: 1; bottom: 0.55rem; left: 0.75rem; padding: 0.15rem 0.4rem; background: #fffdf4; color: #31434b; font-size: 0.66rem; line-height: 1.4; pointer-events: none; }
     .hero.reality-active { position: relative; padding-top: 0; }
     .reality-active .hero-top { position: absolute; z-index: 2; top: 1.25rem; left: 1.25rem; right: 1.25rem; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin: 0; pointer-events: none; }
-    .reality-active .hero-top > div:first-child { max-width: 31rem; padding: 0.8rem 1rem; border: 1px solid #465057; background: rgba(11, 13, 16, 0.94); }
-    .reality-active h1 { max-width: 18ch; margin-top: 0.4rem; color: #f5f8f8; font-size: clamp(1.7rem, 3vw, 3rem); }
-    .reality-active .hero-deck { margin: 0.55rem 0 0; color: #e1e7e8; font-size: 0.9rem; }
-    .reality-active .eyebrow, .reality-active .run-label, .reality-active .run-label .label { color: #d9e3e4; }
+    .reality-active .hero-top > div:first-child { max-width: 29rem; padding: 0.8rem 1rem; border: 1px solid #c2cccd; background: rgba(255, 253, 247, 0.96); }
+    .reality-active h1 { max-width: 18ch; margin-top: 0.4rem; color: #21353f; font-size: clamp(1.7rem, 3vw, 3rem); }
+    .reality-active .hero-deck { margin: 0.55rem 0 0; color: #41565e; font-size: 0.9rem; }
+    .reality-active .eyebrow, .reality-active .run-label, .reality-active .run-label .label { color: #36535d; }
     .reality-active .run-label { margin-top: 0.65rem; font-size: 0.75rem; }
-    .reality-active .run-label .label { border-color: #7c8b90; }
+    .reality-active .run-label .label { border-color: #82979f; }
     .reality-active .metric-strip { width: min(26rem, 40%); gap: 0.35rem; }
-    .reality-active .metric-card { padding: 0.5rem 0.65rem; border-top: 1px solid #7e9499; background: rgba(11, 13, 16, 0.94); box-shadow: none; }
+    .reality-active .metric-card { padding: 0.5rem 0.65rem; border-top: 1px solid #8ca5ac; background: rgba(255, 253, 247, 0.96); box-shadow: none; }
     .reality-active .metric-card .eyebrow { font-size: 0.62rem; }
-    .reality-active .metric-card .metric-value { color: #fff; font-size: 1.3rem; }
-    .reality-active .metric-card .metric-unit { color: #d9e3e4; }
+    .reality-active .metric-card .metric-value { color: #21353f; font-size: 1.3rem; }
+    .reality-active .metric-card .metric-unit { color: #41565e; }
     .reality-active .map-panel { padding: 0; border: 0; box-shadow: none; }
-    .reality-active .map-frame { height: min(78vh, 720px); min-height: 460px; overflow: hidden; border: 0; background: #0b0d10; }
+    .reality-active .map-frame { height: min(78vh, 720px); min-height: 560px; overflow: hidden; border: 1px solid #bbc9cb; background: #e9e8e1; }
     .reality-active .reality-canvas { display: block; position: absolute; inset: 0; }
     .reality-canvas canvas { display: block; width: 100%; height: 100%; }
-    .reality-active #network-map { display: none; }
-    .reality-active .map-overlay { top: auto; right: auto; bottom: 1rem; left: 1rem; justify-content: flex-start; max-width: 65%; color: #f5f8f8; text-align: left; }
-    .reality-active .map-overlay span { border-color: #6c7a80; background: rgba(11, 13, 16, 0.94); }
-    .reality-active .reality-modes { position: absolute; right: 1rem; bottom: 1rem; display: flex; gap: 0.35rem; }
-    .reality-modes button { padding: 0.55rem 0.7rem; border: 1px solid #8da0a5; background: #141a1d; color: #fff; font: inherit; cursor: pointer; }
-    .reality-modes button[aria-pressed="true"] { background: #dceced; color: #11191b; }
-    .reality-modes button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    .reality-active .reality-canvas::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 45%, rgba(42, 59, 67, 0.12)); }
+    .reality-active #network-map, .reality-active .map-overlay { display: none; }
+    .reality-active .reality-hud { display: grid; grid-template-columns: auto auto minmax(11rem, 1fr); align-items: center; gap: 1.3rem; position: absolute; z-index: 1; left: 1rem; bottom: 3rem; max-width: min(43rem, calc(100% - 2rem)); padding: 0.8rem 1rem; border: 1px solid #b9c8cd; border-radius: 0.7rem; background: rgba(255, 253, 247, 0.96); color: #21353f; font-variant-numeric: tabular-nums; pointer-events: none; }
+    .hud-drive { min-width: 5rem; }
+    .hud-gears { display: flex; gap: 0.65rem; margin-bottom: 0.15rem; color: #6b7b83; font-size: 0.75rem; font-weight: 700; }
+    .hud-gears [aria-current="true"] { color: #155dc0; text-decoration: underline; text-underline-offset: 0.25rem; }
+    .hud-speed { font-size: 3.3rem; line-height: 1; font-weight: 400; letter-spacing: -0.05em; }
+    .hud-unit, .hud-caption { display: block; font-size: 0.64rem; color: #48616d; }
+    .hud-battery { display: flex; align-items: center; gap: 0.5rem; }
+    .battery-glyph { display: inline-block; width: 1.9rem; height: 0.85rem; padding: 2px; border: 1px solid #48616d; border-radius: 3px; }
+    .battery-glyph span { display: block; width: 0; height: 100%; background: #23715d; }
+    .hud-battery strong { font-size: 1.15rem; }
+    .hud-next { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr); column-gap: 0.6rem; align-items: center; border-left: 1px solid #c7d1d4; padding-left: 1rem; }
+    .hud-next svg { width: 1.7rem; height: 1.7rem; color: #216dd0; }
+    .hud-next strong, .hud-next small { display: block; }
+    .hud-next strong { font-size: 0.95rem; }
+    .hud-next small { color: #48616d; font-size: 0.72rem; }
+    .hud-status { grid-column: 1 / -1; margin: -0.6rem 0 0; font-size: 0.68rem; color: #48616d; max-width: 100%; }
+    .reality-active .reality-modes { position: absolute; z-index: 1; right: 1rem; bottom: 0.6rem; display: flex; gap: 0.35rem; }
+    .reality-modes button { padding: 0.5rem 0.7rem; border: 1px solid #8da0a5; border-radius: 0.35rem; background: #fffdf7; color: #21353f; font: inherit; font-size: 0.8rem; cursor: pointer; }
+    .reality-modes button[aria-pressed="true"] { background: #234b60; color: #fff; }
+    .reality-modes button:focus-visible { outline: 3px solid #155dc0; outline-offset: 2px; }
+    .reality-active.reality-context-lost .reality-canvas, .reality-active.reality-context-lost .reality-hud { display: none; }
+    .reality-active.reality-context-lost #network-map { display: block; position: absolute; inset: 0; height: 100%; }
     @media (max-width: 700px) {
       .reality-active .hero-top { position: static; display: block; margin: 0 0 0.5rem; pointer-events: auto; }
       .reality-active .map-frame { height: 62vh; min-height: 420px; }
-      .reality-active .hero-top > div:first-child { padding: 0.55rem; }
+      .reality-active .hero-top > div:first-child { max-width: none; padding: 0.55rem; }
       .reality-active h1 { font-size: 1.45rem; }
       .reality-active .hero-deck { font-size: 0.78rem; }
       .reality-active .run-label { font-size: 0.68rem; }
@@ -352,9 +371,22 @@
       .reality-active .metric-card .eyebrow { font-size: 0.52rem; letter-spacing: 0; }
       .reality-active .metric-card .metric-value { font-size: 1rem; }
       .reality-active .metric-card .metric-unit { font-size: 0.62rem; }
-      .reality-active .map-overlay { left: 0.5rem; bottom: 0.5rem; max-width: 55%; font-size: 0.68rem; }
-      .reality-active .reality-modes { right: 0.5rem; bottom: 0.5rem; }
-      .reality-modes button { padding: 0.45rem; font-size: 0.75rem; }
+      .reality-active .reality-hud { left: 0.5rem; right: 0.5rem; bottom: 3.2rem; max-width: none; grid-template-columns: auto auto minmax(0, 1fr); gap: 0.55rem; padding: 0.55rem; border-radius: 0.45rem; }
+      .hud-drive { min-width: 3rem; display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 0.25rem; }
+      .hud-gears { grid-column: 1 / -1; font-size: 0.6rem; margin: 0; }
+      .hud-speed { font-size: 1.8rem; }
+      .hud-unit { font-size: 0.55rem; }
+      .hud-battery { gap: 0.3rem; }
+      .hud-battery strong { font-size: 0.9rem; }
+      .battery-glyph { width: 1.3rem; height: 0.7rem; }
+      .hud-next { grid-template-columns: 1.1rem minmax(0, 1fr); padding-left: 0.5rem; gap: 0.3rem; }
+      .hud-next svg { width: 1.1rem; height: 1.1rem; }
+      .hud-next strong { font-size: 0.75rem; }
+      .hud-next small { font-size: 0.62rem; }
+      .hud-status, .hud-caption { display: none; }
+      .reality-active .reality-modes { right: 0.5rem; bottom: 0.45rem; }
+      .reality-modes button { padding: 0.4rem; font-size: 0.7rem; }
+      .scene-note { left: 0.5rem; bottom: 0.6rem; max-width: 45%; font-size: 0.58rem; }
     }
 
     .map-frame {
@@ -1332,6 +1364,19 @@
             <span id="map-time">0:00 / 0:00</span>
             <span id="follow-status">Following the fleet</span>
           </div>
+          <div class="reality-hud" role="group" aria-label="Followed vehicle recorded telemetry">
+            <div class="hud-drive">
+              <div class="hud-gears" aria-label="Gear"><span id="hud-park" aria-current="true">P</span><span id="hud-drive" aria-current="false">D</span></div>
+              <span class="hud-speed" id="hud-speed">0</span><span class="hud-unit">km/h</span>
+            </div>
+            <div><div class="hud-battery"><span class="battery-glyph" aria-hidden="true"><span id="hud-battery-fill"></span></span><strong id="hud-battery">Unavailable</strong></div><small class="hud-caption">Recorded node battery</small></div>
+            <div class="hud-next">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="hud-arrow" d="M12 21V3m-6 6 6-6 6 6"/></svg>
+              <div><strong id="hud-next-stop">Next stop</strong><small id="hud-next-time">Recorded time to arrival</small></div>
+            </div>
+            <p class="hud-status" id="hud-status">Following recorded replay</p>
+          </div>
+          <span class="scene-note">Illustrative scene: synthetic scenario</span>
           <div class="reality-modes" role="group" aria-label="Camera view">
             <button type="button" data-camera="chase" aria-pressed="true">Chase</button>
             <button type="button" data-camera="overview" aria-pressed="false">Overview</button>
@@ -1661,6 +1706,15 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
         metricMakespan: document.querySelector("#metric-makespan"),
         metricCost: document.querySelector("#metric-cost"),
         metricQueue: document.querySelector("#metric-queue"),
+        hudSpeed: document.querySelector("#hud-speed"),
+        hudPark: document.querySelector("#hud-park"),
+        hudDrive: document.querySelector("#hud-drive"),
+        hudBattery: document.querySelector("#hud-battery"),
+        hudBatteryFill: document.querySelector("#hud-battery-fill"),
+        hudNextStop: document.querySelector("#hud-next-stop"),
+        hudNextTime: document.querySelector("#hud-next-time"),
+        hudArrow: document.querySelector("#hud-arrow"),
+        hudStatus: document.querySelector("#hud-status"),
       };
 
       let currentCase = "double_baseline";
@@ -1674,6 +1728,7 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
       let lastFrame = 0;
       let animationFrame = 0;
       let realityMounted = false;
+      let replayVisible = true;
 
       function formatNumber(value) {
         return new Intl.NumberFormat("en", { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(value);
@@ -1771,6 +1826,7 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
               node: null,
               from,
               to,
+              fraction,
               point: cubicPoint(edgeCurves[key] || [nodePoints[from], nodePoints[from], nodePoints[to], nodePoints[to]], fraction),
               status: `Driving ${from} to ${to}`,
               speed: Number(vehicle.speed_kmh[key] || 0),
@@ -1804,6 +1860,54 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
           return { kind: "charging", node, point: nodePoints[node], status: `Charging at ${node} · ${formatNumber(charge)} kWh`, speed: null };
         }
         return { kind: "waiting", node, point: nodePoints[node], status: `Stopped at ${node}`, speed: null };
+      }
+
+      // SOC is the recorded state of charge (0..1). Never derive it from charged energy.
+      function nodeSoc(vehicle, node, phase = "arrival") {
+        const sample = vehicle.soc?.[node];
+        const value = typeof sample === "number" ? (phase === "arrival" ? sample : null) : sample?.[phase];
+        return Number.isFinite(value) && value >= 0 && value <= 1 ? value : null;
+      }
+
+      function batteryAt(vehicle, state, time) {
+        if (state.kind === "driving") {
+          const start = nodeSoc(vehicle, state.from, "departure") ?? nodeSoc(vehicle, state.from);
+          const end = nodeSoc(vehicle, state.to);
+          if (start === null || end === null) return start;
+          return start + (end - start) * state.fraction;
+        }
+        const arrival = nodeSoc(vehicle, state.node);
+        const departure = nodeSoc(vehicle, state.node, "departure");
+        const start = Number(vehicle.charge_start?.[state.node] ?? vehicle.arrival[state.node]);
+        const end = Number(vehicle.departure[state.node]);
+        if (arrival !== null && departure !== null && time >= start) {
+          const fraction = end > start ? Math.max(0, Math.min(1, (time - start) / (end - start))) : 1;
+          return arrival + (departure - arrival) * fraction;
+        }
+        return arrival;
+      }
+
+      function updateHud(vehicle, state) {
+        if (!vehicle || !state) return;
+        const driving = state.kind === "driving" && state.speed > 0;
+        elements.hudPark.setAttribute("aria-current", String(!driving));
+        elements.hudDrive.setAttribute("aria-current", String(driving));
+        elements.hudSpeed.textContent = driving ? String(Math.round(state.speed)) : "0";
+        const soc = batteryAt(vehicle, state, currentTime);
+        elements.hudBattery.textContent = soc === null ? "Unavailable" : `${Math.round(soc * 100)}%`;
+        elements.hudBatteryFill.style.width = soc === null ? "0%" : `${soc * 100}%`;
+        elements.hudBattery.title = state.kind === "charging" && nodeSoc(vehicle, state.node, "departure") === null
+          ? "Recorded arrival battery held: no departure battery sample is available."
+          : "Linearly interpolated between recorded node battery samples.";
+        elements.hudBattery.setAttribute("aria-label", `${elements.hudBattery.textContent}. ${elements.hudBattery.title}`);
+        const next = vehicle.route.find((node) => (stationNodes.has(node) || node === "B") && Number(vehicle.arrival[node]) > currentTime);
+        elements.hudNextStop.textContent = next ? `Next: ${next}` : state.kind === "arrived" ? "Arrived at B" : state.node ? `At ${state.node}` : "Route complete";
+        elements.hudNextTime.textContent = next ? `${formatNumber(Number(vehicle.arrival[next]) - currentTime)} min to arrival` : "Recorded replay";
+        const routeIndex = state.kind === "driving" ? vehicle.route.indexOf(state.from) : vehicle.route.indexOf(state.node);
+        const fork = vehicle.route.findIndex((node, i) => i >= routeIndex && (node === "J1" || node === "J2") && Number(vehicle.departure[node]) >= currentTime);
+        const upper = fork >= 0 && nodePoints[vehicle.route[fork + 1]][1] < nodePoints[vehicle.route[fork]][1];
+        elements.hudArrow.setAttribute("d", fork < 0 ? "M12 21V3m-6 6 6-6 6 6" : upper ? "M17 21V11H4m5-5-5 5 5 5" : "M7 21V11h13m-5-5 5 5-5 5");
+        elements.hudStatus.textContent = `Vehicle ${vehicle.vehicle_id + 1}: ${state.status}${state.kind === "charging" && nodeSoc(vehicle, state.node, "departure") === null ? " · Battery held at recorded arrival value" : ""}`;
       }
 
       function routePath(route) {
@@ -1875,6 +1979,7 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
         if (realityMounted) window.RealityView.update(states, selectedVehicle, currentTime);
         const selectedState = states.find((_, index) => currentRun.timeline[index].vehicle_id === selectedVehicle) || states[0];
         const selectedNumber = currentRun.timeline.find((vehicle) => vehicle.vehicle_id === selectedVehicle)?.vehicle_id + 1 || 1;
+        updateHud(currentRun.timeline.find((vehicle) => vehicle.vehicle_id === selectedVehicle) || currentRun.timeline[0], selectedState);
         elements.followStatus.textContent = `Vehicle ${selectedNumber}: ${selectedState.status} · ${selectedState.speed === null ? "Stationary" : `${formatNumber(selectedState.speed)} km/h recorded`}`;
         elements.mapTime.textContent = `${formatTime(currentTime)} / ${formatTime(currentDuration)}`;
         elements.timeLabel.textContent = `${formatTime(currentTime)} / ${formatTime(currentDuration)}`;
@@ -1882,11 +1987,17 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
       }
 
       function setPlaying(nextPlaying) {
+        if (nextPlaying && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          currentTime = Math.min(currentDuration, currentTime + 10);
+          updateFrame();
+          return;
+        }
         playing = nextPlaying;
+        if (animationFrame) { cancelAnimationFrame(animationFrame); animationFrame = 0; }
         if (realityMounted) window.RealityView.setPlaying(playing);
-        elements.playToggle.textContent = playing ? "Pause" : "Play";
+        elements.playToggle.textContent = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "Step +10 min" : playing ? "Pause" : "Play";
         elements.playToggle.setAttribute("aria-pressed", String(playing));
-        if (playing) {
+        if (playing && replayVisible && !document.hidden) {
           lastFrame = performance.now();
           animationFrame = requestAnimationFrame(animate);
         } else if (animationFrame) {
@@ -1896,7 +2007,8 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
       }
 
       function animate(now) {
-        if (!playing) return;
+        animationFrame = 0;
+        if (!playing || !replayVisible || document.hidden) return;
         const elapsedSeconds = Math.max(0, (now - lastFrame) / 1000);
         lastFrame = now;
         currentTime = Math.min(currentDuration, currentTime + elapsedSeconds * playbackSpeed * 10);
@@ -1956,6 +2068,10 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
       function configureReality() {
         const hero = document.querySelector(".hero");
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduced) {
+          setPlaying(false);
+          elements.playToggle.textContent = "Step +10 min";
+        } else if (!playing) elements.playToggle.textContent = "Play";
         if (reduced && realityMounted) {
           window.RealityView.dispose(); realityMounted = false; hero.classList.remove("reality-active");
         }
@@ -1983,6 +2099,16 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
       const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
       motionPreference.addEventListener("change", configureReality);
       document.addEventListener("DOMContentLoaded", configureReality);
+      // Pause the replay clock as well as WebGL when the hero leaves the viewport.
+      function syncReplayVisibility() {
+        if (animationFrame) { cancelAnimationFrame(animationFrame); animationFrame = 0; }
+        if (playing && replayVisible && !document.hidden) { lastFrame = performance.now(); animationFrame = requestAnimationFrame(animate); }
+      }
+      if ("IntersectionObserver" in window) {
+        const replayObserver = new IntersectionObserver(([entry]) => { replayVisible = entry.isIntersecting; syncReplayVisibility(); });
+        replayObserver.observe(document.querySelector(".map-frame"));
+      }
+      document.addEventListener("visibilitychange", syncReplayVisibility);
 
       renderResultsTable();
       renderClaims();
