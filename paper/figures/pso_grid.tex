@@ -1,0 +1,25 @@
+\begin{tikzpicture}
+\newcommand{\gridCells}[1]{%
+  \addplot[matrix plot*,mesh/cols=3,mesh/rows=3,point meta=explicit,
+    nodes near coords={\pgfmathprintnumber[fixed,precision=0]{\pgfplotspointmeta}},
+    visualization depends on={value \thisrow{mean} \as \cellMean},
+    every node near coord/.append style={anchor=center,inner sep=0pt,
+      /utils/exec={\ifdim\cellMean pt>2173.934pt\relax\pgfkeysalso{/tikz/text=white}\else\pgfkeysalso{/tikz/text=black}\fi}},
+  ] table[x=swarm,y=w,meta=mean] {data/pso_grid_#1.csv};
+}
+\begin{groupplot}[
+  paper axis, group style={group size=2 by 1,horizontal sep=7pt},
+  width=.315\columnwidth,height=.315\columnwidth,scale only axis,
+  xmin=22.5,xmax=67.5,ymin=.3,ymax=.9,axis on top,
+  xtick={30,45,60},ytick={.4,.6,.8},xlabel={Swarm size},tick align=outside,
+  colormap={reversed viridis}{indices of colormap={17,16,...,0 of viridis}},
+  point meta min=1772.25052,point meta max=2575.61699,
+]
+\nextgroupplot[title={$c_1=c_2=1.5$},ylabel={Starting inertia $w$}]
+\gridCells{1.5}
+\nextgroupplot[title={$c_1=c_2=1.7$},yticklabels={},colorbar,
+  colorbar style={width=4pt,xtick=\empty,ytick={1800,2000,2200,2400},scaled ticks=false,
+    /pgf/number format/1000 sep={},tick label style={font=\scriptsize}}]
+\gridCells{1.7}
+\end{groupplot}
+\end{tikzpicture}
