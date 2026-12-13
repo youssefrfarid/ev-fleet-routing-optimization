@@ -56,7 +56,12 @@ Weighted objective (minutes plus EGP; lower is better), mean ± standard deviati
 | Double-Congested (1 plug fewer) | 6 | 3262.5 ± 407.8 | **2331.8 ± 73.3** | 3278.3 ± 476.9 | 3183.7 ± 274.9 | 6858.9 ± 530.1 |
 | Double-High Demand (+15% prices) | 7 | 4031.9 ± 605.6 | **2816.7 ± 130.2** | 4480.7 ± 262.1 | 4040.3 ± 327.7 | 8890.6 ± 1427.2 |
 
-![Box plots of the weighted objective for each algorithm in each of the eight scenarios: GA's boxes are tight and low, PSO's are lowest on Double-Sparse and Double-Premium and wide elsewhere, and DQN's are far above the rest](results/figures/weighted_by_case.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/weighted_by_case-dark.svg">
+  <img src="docs/figures/weighted_by_case-light.svg" alt="Box plots of the weighted objective for each algorithm in each of the eight scenarios: GA's boxes are tight and low, PSO's are lowest on Double-Sparse and Double-Premium and wide elsewhere, and DQN's are far above the rest">
+</picture>
+
+Regenerate the chart with `uv run python tools/readme_charts.py`.
 
 Every number comes from [`results/runs/`](results/runs/), one file per run with its full plan, and [`results/summary.md`](results/summary.md) adds makespan, cost, queue time, and runtime per algorithm.
 
