@@ -90,6 +90,24 @@ Compare the algorithms in the browser app, with live charts of routes, battery l
 uv run streamlit run app.py
 ```
 
+## Preview the paper search
+
+From the repository root, assemble the browser runtime and PDF viewer, then serve the site locally.
+
+```bash
+bash scripts/prepare_search_site.sh
+python3 -m http.server 8794 --bind 127.0.0.1 --directory site
+```
+
+Open <http://127.0.0.1:8794/#ask>. The index ships with the site. Search shows keyword matches while the browser loads the pinned 23 MB language model. Questions are embedded on the device.
+
+After a paper change, rebuild the index from its LaTeX and committed PDF with Poppler installed. The build checks passage text, numbers and table cells against their PDF pages.
+
+```bash
+uv run --group search python scripts/build_search_index.py
+uv run --group search pytest -qs tests/test_search_index.py
+```
+
 ## Reproduce the results
 
 The full benchmark runs 380 jobs (each algorithm on each scenario with seeds 0 to 9). It took about 2 hours on 12 worker processes on a Ryzen 7 5800HS laptop, and it resumes where it stopped if interrupted.

@@ -1267,6 +1267,22 @@
         transition-duration: 0.01ms !important;
       }
     }
+    #ask-form label, .ask-where { font-weight: 700; }
+    .ask-row, .ask-examples { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    .ask-row { margin: 0.4rem 0 1rem; max-width: 50rem; }
+    .ask-row input, #ask button {
+      border: 1px solid var(--line-strong); border-radius: 0.4rem;
+      background: var(--panel); color: var(--ink); padding: 0.55rem 0.8rem;
+    }
+    .ask-row input { flex: 1; min-width: 0; }
+    #ask button { cursor: pointer; }
+    #ask button:hover { border-color: var(--accent); }
+    #ask button[type="submit"] { background: var(--accent-dark); color: var(--panel); }
+    .ask-examples button { text-align: left; }
+    #ask-status, .ask-where { color: var(--muted); }
+    #ask-results { list-style: none; max-width: 78ch; margin: 0; padding: 0; }
+    #ask-results li { border-top: 1px solid var(--line); padding: 1rem 0; overflow-wrap: anywhere; }
+    .ask-where, .ask-text { margin: 0 0 0.6rem; }
   </style>
 </head>
 <body>
@@ -1276,6 +1292,7 @@
     <a class="brand" href="#top">EV fleet routing</a>
     <nav class="site-nav" aria-label="Primary">
       <a href="#trust">Results</a>
+      <a href="#ask">Ask</a>
       <a href="#model">Model</a>
       <a href="#paper">Paper and code</a>
       <a href="#team">Team</a>
@@ -1513,6 +1530,28 @@
       <noscript><p class="table-note">This page needs JavaScript to load the committed benchmark data and replay controls.</p></noscript>
     </section>
 
+    <section class="content-section" id="ask" aria-labelledby="ask-title">
+      <div class="section-head">
+        <h2 id="ask-title">Ask the paper</h2>
+        <p>Search the paper for a passage and open the page that answers your question.</p>
+      </div>
+      <form id="ask-form" role="search" aria-labelledby="ask-title">
+        <label for="ask-input">Your question</label>
+        <div class="ask-row">
+          <input type="search" id="ask-input" maxlength="250" enterkeyhint="search" required>
+          <button type="submit">Search</button>
+        </div>
+      </form>
+      <div class="ask-examples" aria-label="Example questions" role="group">
+        <button type="button" data-ask>Which optimizer performed best under congestion?</button>
+        <button type="button" data-ask>How does charging power change above 80%?</button>
+        <button type="button" data-ask>Why does the DQN spend so much on charging?</button>
+      </div>
+      <p id="ask-status" role="status"></p>
+      <ol id="ask-results" aria-label="Matching passages"></ol>
+      <noscript><p>Search requires JavaScript. <a href="docs/EV_Fleet_Routing_Optimization.pdf">Read the PDF</a>.</p></noscript>
+    </section>
+
     <section class="content-section" id="model" aria-labelledby="model-title">
       <div class="section-head">
         <div>
@@ -1658,6 +1697,32 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
 
   <script src="assets/data.js"></script>
   <script src="assets/reality.js" defer></script>
+  <script>
+    (() => {
+      const input = document.getElementById("ask-input");
+      const load = () => import("./ask.js");
+      const failed = () => {
+        document.getElementById("ask-status").textContent = "Search could not load. You can still read the PDF.";
+      };
+      const preload = () => load().then(module => module.preload()).catch(failed);
+      const search = question => load().then(module => module.ask(question)).catch(failed);
+      input.addEventListener("focus", preload, { once: true });
+      document.getElementById("ask-form").addEventListener("submit", event => {
+        event.preventDefault();
+        search(input.value);
+      });
+      document.querySelectorAll("[data-ask]").forEach(button => button.addEventListener("click", () => {
+        input.value = button.textContent;
+        search(input.value);
+      }));
+      window.addEventListener("load", () => {
+        const net = navigator.connection;
+        if (net?.saveData || /[23]g/.test(net?.effectiveType)) return;
+        if ("requestIdleCallback" in window) window.requestIdleCallback(preload);
+        else window.setTimeout(preload, 500);
+      }, { once: true });
+    })();
+  </script>
   <script>
     (() => {
       "use strict";

@@ -94,3 +94,9 @@ Reports/**/main.pdf
 *.zip
 *.tar.gz
 *.rar
+
+# Files assembled for local Pages previews
+/site/vendor/
+/site/pdfjs/
+/site/docs/
+/site/CITATION.cff
