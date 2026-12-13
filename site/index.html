@@ -1,0 +1,1994 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EV Fleet Routing Optimization</title>
+  <meta name="description" content="A recorded replay and benchmark comparison of five optimizers for electric vehicle fleet routing with shared charging stations.">
+  <meta name="theme-color" content="#f7f4eb">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="EV Fleet Routing Optimization">
+  <meta property="og:description" content="We compare five optimizers for electric vehicle fleet routing with nonlinear charging and shared station capacity.">
+  <meta property="og:url" content="https://youssefrfarid.github.io/ev-fleet-routing-optimization/">
+  <meta property="og:image" content="https://youssefrfarid.github.io/ev-fleet-routing-optimization/assets/five_algorithm_comparison.jpg">
+  <meta property="og:image:alt" content="Five algorithm comparison for the EV fleet routing benchmark">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="EV Fleet Routing Optimization">
+  <meta name="twitter:description" content="A recorded replay and benchmark comparison of five optimizers for electric vehicle fleet routing.">
+  <meta name="twitter:image" content="https://youssefrfarid.github.io/ev-fleet-routing-optimization/assets/five_algorithm_comparison.jpg">
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f4eb;
+      --paper-deep: #ece8db;
+      --panel: #fffdf7;
+      --panel-soft: #f2efe5;
+      --ink: #17251e;
+      --muted: #53635a;
+      --line: #d2d3c7;
+      --line-strong: #aeb8ad;
+      --accent: #0b6b53;
+      --accent-dark: #064b3c;
+      --warm: #a84e2e;
+      --blue: #265f98;
+      --gold: #8b641e;
+      --purple: #6a4183;
+      --focus: #b44e19;
+      --shadow: 0 18px 60px rgba(30, 45, 35, 0.12);
+      --map-paper: #f4f0e5;
+      --map-grid: #dedbcf;
+      --road: #a5aa9e;
+      --road-center: #667268;
+      --station: #f9f6ed;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --paper: #101713;
+        --paper-deep: #18231d;
+        --panel: #18231d;
+        --panel-soft: #1d2b24;
+        --ink: #edf3ed;
+        --muted: #bdcabe;
+        --line: #39483f;
+        --line-strong: #687a6d;
+        --accent: #72d4af;
+        --accent-dark: #a6efd0;
+        --warm: #f0a17b;
+        --blue: #9bc4f1;
+        --gold: #e5c278;
+        --purple: #d1a6e5;
+        --focus: #ffc076;
+        --shadow: 0 18px 60px rgba(0, 0, 0, 0.28);
+        --map-paper: #1a2721;
+        --map-grid: #26352c;
+        --road: #53665a;
+        --road-center: #b4c2b7;
+        --station: #223129;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      overflow-x: clip;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 1rem;
+      line-height: 1.55;
+      text-rendering: optimizeLegibility;
+    }
+
+    a {
+      color: var(--accent-dark);
+      text-decoration-thickness: 0.1em;
+      text-underline-offset: 0.16em;
+    }
+
+    a:hover {
+      color: var(--warm);
+    }
+
+    button,
+    select,
+    input {
+      font: inherit;
+    }
+
+    button,
+    select,
+    input[type="range"] {
+      touch-action: manipulation;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    ::selection {
+      background: var(--accent);
+      color: var(--paper);
+    }
+
+    .skip-link {
+      position: fixed;
+      z-index: 20;
+      top: 0.75rem;
+      left: 0.75rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: 0.55rem;
+      background: var(--ink);
+      color: var(--paper);
+      transform: translateY(-180%);
+      transition: transform 160ms ease;
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    .site-header,
+    main,
+    .site-footer {
+      width: min(1200px, calc(100% - 2rem));
+      margin-inline: auto;
+    }
+
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      padding: 1.1rem 0;
+    }
+
+    .brand {
+      color: var(--ink);
+      font-family: "Arial Narrow", "Liberation Sans Narrow", system-ui, sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+
+    .site-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.8rem 1.2rem;
+      font-size: 0.88rem;
+    }
+
+    .site-nav a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .site-nav a:hover {
+      color: var(--accent-dark);
+      text-decoration: underline;
+    }
+
+    .hero,
+    .content-section {
+      padding: clamp(2rem, 5vw, 5rem) 0;
+      scroll-margin-top: 1rem;
+    }
+
+    .content-section {
+      border-top: 1px solid var(--line);
+    }
+
+    .hero-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 0.75fr);
+      align-items: end;
+      gap: clamp(1.5rem, 4vw, 4rem);
+      margin-bottom: 2rem;
+    }
+
+    .eyebrow,
+    .section-kicker {
+      color: var(--accent-dark);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Arial Narrow", "Liberation Sans Narrow", system-ui, sans-serif;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 0.98;
+      text-wrap: balance;
+    }
+
+    h1 {
+      max-width: 12ch;
+      margin-top: 0.55rem;
+      font-size: clamp(3rem, 7vw, 6.7rem);
+    }
+
+    h2 {
+      max-width: 16ch;
+      margin-top: 0.55rem;
+      font-size: clamp(2.3rem, 5vw, 4.5rem);
+    }
+
+    h3 {
+      font-size: 1.25rem;
+      line-height: 1.08;
+    }
+
+    p {
+      max-width: 70ch;
+      margin: 0 0 1rem;
+    }
+
+    .hero-deck {
+      max-width: 48ch;
+      margin-top: 1.25rem;
+      color: var(--muted);
+      font-size: clamp(1.05rem, 2vw, 1.3rem);
+    }
+
+    .run-label {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 1.1rem 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .run-label .label {
+      padding: 0.25rem 0.5rem;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      color: var(--accent-dark);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .metric-card {
+      min-width: 0;
+      padding: 1rem;
+      border-top: 3px solid var(--accent);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .metric-card .metric-value {
+      display: block;
+      margin-top: 0.35rem;
+      color: var(--ink);
+      font-family: "Arial Narrow", "Liberation Sans Narrow", system-ui, sans-serif;
+      font-size: clamp(1.55rem, 3vw, 2.2rem);
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1;
+    }
+
+    .metric-card .metric-unit {
+      display: block;
+      margin-top: 0.35rem;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .map-panel {
+      padding: clamp(0.75rem, 2vw, 1.25rem);
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+
+    .reality-canvas, .reality-modes { display: none; }
+    .hero.reality-active { position: relative; padding-top: 0; }
+    .reality-active .hero-top { position: absolute; z-index: 2; top: 1.25rem; left: 1.25rem; right: 1.25rem; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin: 0; pointer-events: none; }
+    .reality-active .hero-top > div:first-child { max-width: 31rem; padding: 0.8rem 1rem; border: 1px solid #465057; background: rgba(11, 13, 16, 0.94); }
+    .reality-active h1 { max-width: 18ch; margin-top: 0.4rem; color: #f5f8f8; font-size: clamp(1.7rem, 3vw, 3rem); }
+    .reality-active .hero-deck { margin: 0.55rem 0 0; color: #e1e7e8; font-size: 0.9rem; }
+    .reality-active .eyebrow, .reality-active .run-label, .reality-active .run-label .label { color: #d9e3e4; }
+    .reality-active .run-label { margin-top: 0.65rem; font-size: 0.75rem; }
+    .reality-active .run-label .label { border-color: #7c8b90; }
+    .reality-active .metric-strip { width: min(26rem, 40%); gap: 0.35rem; }
+    .reality-active .metric-card { padding: 0.5rem 0.65rem; border-top: 1px solid #7e9499; background: rgba(11, 13, 16, 0.94); box-shadow: none; }
+    .reality-active .metric-card .eyebrow { font-size: 0.62rem; }
+    .reality-active .metric-card .metric-value { color: #fff; font-size: 1.3rem; }
+    .reality-active .metric-card .metric-unit { color: #d9e3e4; }
+    .reality-active .map-panel { padding: 0; border: 0; box-shadow: none; }
+    .reality-active .map-frame { height: min(78vh, 720px); min-height: 460px; overflow: hidden; border: 0; background: #0b0d10; }
+    .reality-active .reality-canvas { display: block; position: absolute; inset: 0; }
+    .reality-canvas canvas { display: block; width: 100%; height: 100%; }
+    .reality-active #network-map { display: none; }
+    .reality-active .map-overlay { top: auto; right: auto; bottom: 1rem; left: 1rem; justify-content: flex-start; max-width: 65%; color: #f5f8f8; text-align: left; }
+    .reality-active .map-overlay span { border-color: #6c7a80; background: rgba(11, 13, 16, 0.94); }
+    .reality-active .reality-modes { position: absolute; right: 1rem; bottom: 1rem; display: flex; gap: 0.35rem; }
+    .reality-modes button { padding: 0.55rem 0.7rem; border: 1px solid #8da0a5; background: #141a1d; color: #fff; font: inherit; cursor: pointer; }
+    .reality-modes button[aria-pressed="true"] { background: #dceced; color: #11191b; }
+    .reality-modes button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    @media (max-width: 700px) {
+      .reality-active .hero-top { position: static; display: block; margin: 0 0 0.5rem; pointer-events: auto; }
+      .reality-active .map-frame { height: 62vh; min-height: 420px; }
+      .reality-active .hero-top > div:first-child { padding: 0.55rem; }
+      .reality-active h1 { font-size: 1.45rem; }
+      .reality-active .hero-deck { font-size: 0.78rem; }
+      .reality-active .run-label { font-size: 0.68rem; }
+      .reality-active .metric-strip { width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 0.35rem; }
+      .reality-active .metric-card { padding: 0.35rem; }
+      .reality-active .metric-card .eyebrow { font-size: 0.52rem; letter-spacing: 0; }
+      .reality-active .metric-card .metric-value { font-size: 1rem; }
+      .reality-active .metric-card .metric-unit { font-size: 0.62rem; }
+      .reality-active .map-overlay { left: 0.5rem; bottom: 0.5rem; max-width: 55%; font-size: 0.68rem; }
+      .reality-active .reality-modes { right: 0.5rem; bottom: 0.5rem; }
+      .reality-modes button { padding: 0.45rem; font-size: 0.75rem; }
+    }
+
+    .map-frame {
+      position: relative;
+      border: 1px solid var(--line);
+      background: var(--map-paper);
+    }
+
+    #network-map {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 0;
+    }
+
+    .map-overlay {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.4rem;
+      max-width: 80%;
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-align: right;
+    }
+
+    .map-overlay span {
+      padding: 0.25rem 0.5rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--panel) 88%, transparent);
+    }
+
+    .map-caption {
+      margin: 0.75rem 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .controls-bar {
+      display: grid;
+      grid-template-columns: minmax(11rem, 1fr) minmax(8rem, 0.75fr) auto minmax(12rem, 1.5fr);
+      align-items: end;
+      gap: 0.75rem;
+      margin-top: 1rem;
+      padding: 0.85rem;
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+    }
+
+    .control-group,
+    .scrubber-group {
+      min-width: 0;
+    }
+
+    .control-group label,
+    .scrubber-group label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    select,
+    .control-button,
+    .speed-button {
+      min-height: 2.55rem;
+      border: 1px solid var(--line-strong);
+      border-radius: 0.42rem;
+      background: var(--panel);
+      color: var(--ink);
+    }
+
+    select {
+      width: 100%;
+      margin-top: 0.3rem;
+      padding: 0.5rem 0.65rem;
+    }
+
+    .control-button,
+    .speed-button {
+      padding: 0.48rem 0.8rem;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .control-button:hover,
+    .speed-button:hover,
+    .speed-button[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--paper);
+    }
+
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding-bottom: 0.02rem;
+    }
+
+    .speed-group .speed-label {
+      margin-right: 0.1rem;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .speed-button {
+      min-width: 2.65rem;
+      padding-inline: 0.45rem;
+    }
+
+    .scrubber-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 0.3rem;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      display: block;
+      width: 100%;
+      margin: 0.85rem 0 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .map-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem 1.25rem;
+      margin-top: 0.9rem;
+    }
+
+    .map-legend,
+    .map-instruction {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 0.65rem;
+      height: 0.65rem;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .legend-dot.driving {
+      background: var(--blue);
+    }
+
+    .legend-dot.charging {
+      background: var(--warm);
+    }
+
+    .legend-dot.waiting {
+      background: var(--gold);
+    }
+
+    .legend-dot.arrived {
+      background: var(--muted);
+    }
+
+    .fleet-panel {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .fleet-panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+    }
+
+    .fleet-panel-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .fleet-cards {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    .fleet-card {
+      min-width: 0;
+      padding: 0.75rem;
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--vehicle-color, var(--accent));
+      background: var(--panel-soft);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .fleet-card:hover,
+    .fleet-card[aria-pressed="true"] {
+      border-color: var(--vehicle-color, var(--accent));
+      background: var(--panel);
+    }
+
+    .fleet-card strong,
+    .fleet-card span,
+    .fleet-card small {
+      display: block;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .fleet-card strong {
+      font-size: 0.86rem;
+    }
+
+    .fleet-card span {
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .fleet-card small {
+      margin-top: 0.3rem;
+      color: var(--muted);
+      font-size: 0.75rem;
+      line-height: 1.3;
+    }
+
+    .section-head {
+      display: grid;
+      grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+      align-items: end;
+      gap: 2rem;
+      margin-bottom: 2rem;
+    }
+
+    .section-head > p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .result-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .table-region {
+      min-width: 0;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      overscroll-behavior: contain;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    caption {
+      padding: 0.9rem 1rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-align: left;
+    }
+
+    th,
+    td {
+      padding: 0.72rem 0.8rem;
+      border-top: 1px solid var(--line);
+      vertical-align: middle;
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    thead th {
+      border-top: 0;
+      background: var(--panel-soft);
+      color: var(--muted);
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    tbody th {
+      min-width: 10rem;
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    tbody tr:hover {
+      background: var(--panel-soft);
+    }
+
+    .dagger {
+      margin-left: 0.12rem;
+      color: var(--accent-dark);
+      font-weight: 800;
+    }
+
+    .table-note {
+      margin: 0;
+      padding: 0.8rem 1rem 1rem;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .claims-card,
+    .text-card,
+    .link-card,
+    .limitation-card {
+      padding: clamp(1rem, 3vw, 1.5rem);
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+    }
+
+    .claims-card h3 {
+      margin-bottom: 0.9rem;
+    }
+
+    .claims-card ul {
+      margin: 0;
+      padding-left: 1.15rem;
+    }
+
+    .claims-card li + li {
+      margin-top: 0.75rem;
+    }
+
+    .claims-card li::marker {
+      color: var(--accent);
+    }
+
+    .figure-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+
+    figure {
+      margin: 0;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    figcaption {
+      padding: 0.75rem 0.9rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .model-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .model-copy p:last-child {
+      margin-bottom: 0;
+    }
+
+    .model-points {
+      display: grid;
+      gap: 0.6rem;
+      margin: 1.35rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .model-points li {
+      padding: 0.8rem 0.9rem;
+      border-left: 3px solid var(--accent);
+      background: var(--panel-soft);
+    }
+
+    .model-layout > * { min-width: 0; }
+    .model-tables {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+
+    .subhead {
+      margin-bottom: 0.7rem;
+      font-size: 1.1rem;
+      line-height: 1.1;
+    }
+
+    .compact-table {
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .compact-table th,
+    .compact-table td {
+      padding: 0.58rem 0.7rem;
+    }
+
+    .scenario-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.6rem;
+      margin-top: 1.25rem;
+    }
+
+    .scenario-chip {
+      padding: 0.8rem;
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+    }
+
+    .scenario-chip strong,
+    .scenario-chip span {
+      display: block;
+    }
+
+    .scenario-chip strong {
+      font-size: 0.84rem;
+    }
+
+    .scenario-chip span {
+      margin-top: 0.25rem;
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .paper-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .link-list {
+      display: grid;
+      gap: 0.65rem;
+      margin: 1.25rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .link-list li {
+      padding: 0.75rem 0.9rem;
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+    }
+
+    .code-card {
+      min-width: 0;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      background: #15211b;
+      color: #ecf6ec;
+    }
+
+    .code-card h3 {
+      color: #ecf6ec;
+    }
+
+    pre {
+      max-width: 100%;
+      margin: 1rem 0 0;
+      overflow: auto;
+      font: 0.84rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre;
+    }
+
+    .limitations {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1rem;
+    }
+
+    .limitation-card strong {
+      display: block;
+      margin-bottom: 0.45rem;
+      color: var(--accent-dark);
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .limitation-card p {
+      margin: 0;
+    }
+
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-top: 1.25rem;
+    }
+
+    .team-card {
+      padding: 0.9rem;
+      border-top: 3px solid var(--accent);
+      background: var(--panel-soft);
+    }
+
+    .team-card strong,
+    .team-card span {
+      display: block;
+    }
+
+    .team-card strong {
+      font-size: 0.9rem;
+    }
+
+    .team-card span {
+      margin-top: 0.3rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .site-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.8rem 1.5rem;
+      padding: 1.5rem 0 2.5rem;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .site-footer p {
+      margin: 0;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1rem;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .road-base {
+      fill: none;
+      stroke: var(--road);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 12;
+    }
+
+    .road-center {
+      fill: none;
+      stroke: var(--road-center);
+      stroke-dasharray: 2 9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 1.5;
+    }
+
+    .map-grid {
+      fill: url(#map-grid-pattern);
+    }
+
+    .map-label {
+      fill: var(--muted);
+      font-family: system-ui, sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .node-label {
+      fill: var(--ink);
+      font-family: system-ui, sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .node-dot {
+      fill: var(--panel);
+      stroke: var(--road-center);
+      stroke-width: 2;
+    }
+
+    .station-pad {
+      fill: var(--station);
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    .station-plug {
+      fill: var(--accent);
+    }
+
+    .station.is-active .station-pad {
+      fill: color-mix(in srgb, var(--warm) 24%, var(--station));
+      stroke: var(--warm);
+    }
+
+    .station.is-active .station-plug {
+      fill: var(--warm);
+    }
+
+    .station-label {
+      fill: var(--ink);
+      font-family: system-ui, sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .plug-label {
+      fill: var(--muted);
+      font-family: system-ui, sans-serif;
+      font-size: 10px;
+    }
+
+    .route-trace {
+      fill: none;
+      stroke: var(--vehicle-color, var(--accent));
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 3;
+      opacity: 0.22;
+    }
+
+    .route-trace.is-followed {
+      stroke-width: 6;
+      opacity: 0.72;
+    }
+
+    .car-marker {
+      cursor: pointer;
+      outline: none;
+    }
+
+    .car-marker .car-dot {
+      fill: var(--vehicle-color, var(--accent));
+      stroke: var(--paper);
+      stroke-width: 3;
+    }
+
+    .car-marker .car-label {
+      fill: #fff;
+      font-family: system-ui, sans-serif;
+      font-size: 11px;
+      font-weight: 900;
+      pointer-events: none;
+      text-anchor: middle;
+    }
+
+    .car-marker.is-followed .car-dot {
+      stroke: var(--focus);
+      stroke-width: 5;
+    }
+
+    .car-marker[data-state="charging"] .car-dot {
+      fill: var(--warm);
+    }
+
+    .car-marker[data-state="waiting"] .car-dot {
+      fill: var(--gold);
+    }
+
+    .car-marker[data-state="arrived"] .car-dot {
+      fill: var(--muted);
+    }
+
+    @media (max-width: 980px) {
+      .hero-top,
+      .section-head,
+      .result-layout,
+      .model-layout,
+      .paper-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-top {
+        align-items: start;
+      }
+
+      h1,
+      h2 {
+        max-width: 18ch;
+      }
+
+      .controls-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .scrubber-group {
+        grid-column: 1 / -1;
+      }
+
+      .fleet-cards {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .team-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .site-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .site-nav {
+        justify-content: flex-start;
+      }
+
+      .site-header,
+      main,
+      .site-footer {
+        width: min(100% - 1.25rem, 1200px);
+      }
+
+      .hero,
+      .content-section {
+        padding: 2.75rem 0;
+      }
+
+      h1 {
+        font-size: clamp(2.8rem, 15vw, 4.5rem);
+      }
+
+      h2 {
+        font-size: clamp(2.35rem, 13vw, 3.8rem);
+      }
+
+      .metric-strip,
+      .figure-grid,
+      .limitations {
+        grid-template-columns: 1fr;
+      }
+
+      .controls-bar {
+        grid-template-columns: 1fr;
+      }
+
+      .scrubber-group {
+        grid-column: auto;
+      }
+
+      .speed-group {
+        justify-content: space-between;
+      }
+
+      .speed-button {
+        flex: 1;
+      }
+
+      .fleet-cards,
+      .scenario-strip,
+      .team-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .scenario-strip {
+        gap: 0.45rem;
+      }
+
+      .map-overlay {
+        position: static;
+        justify-content: flex-start;
+        max-width: none;
+        margin-top: 0.65rem;
+        text-align: left;
+      }
+
+      .map-overlay span {
+        background: var(--panel-soft);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="top">
+    <a class="brand" href="#top">EV fleet routing</a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#trust">Results</a>
+      <a href="#model">Model</a>
+      <a href="#paper">Paper and code</a>
+      <a href="#team">Team</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">German University in Cairo · team project</div>
+          <h1 id="hero-title">Routes are choices. Queues are part of the route.</h1>
+          <p class="hero-deck">We compare five optimizers for electric vehicles sharing a two-fork road network, six charging stations, and a small number of plugs.</p>
+          <p class="run-label"><span class="label">Recorded replay</span><span id="run-context">Loading the selected run…</span><span>Not live optimization.</span></p>
+        </div>
+        <div class="metric-strip" aria-label="Metrics for the recorded run">
+          <div class="metric-card">
+            <span class="eyebrow">Weighted objective</span>
+            <span class="metric-value" id="metric-weighted">0.0</span>
+            <span class="metric-unit">minutes + EGP</span>
+          </div>
+          <div class="metric-card">
+            <span class="eyebrow">Makespan</span>
+            <span class="metric-value" id="metric-makespan">0.0</span>
+            <span class="metric-unit">minutes</span>
+          </div>
+          <div class="metric-card">
+            <span class="eyebrow">Charging cost</span>
+            <span class="metric-value" id="metric-cost">0.0</span>
+            <span class="metric-unit">EGP</span>
+          </div>
+          <div class="metric-card">
+            <span class="eyebrow">Queue time</span>
+            <span class="metric-value" id="metric-queue">0.0</span>
+            <span class="metric-unit">minutes</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-panel">
+        <div class="map-frame">
+          <div class="reality-canvas" id="reality-canvas"></div>
+          <svg id="network-map" viewBox="0 0 1120 360" role="img" aria-labelledby="network-title network-desc">
+            <title id="network-title">Recorded electric vehicle fleet replay on a two-fork road network</title>
+            <desc id="network-desc">Cars move from depot A to destination B. Station pads show their plug counts. Click a car or a fleet card to follow it.</desc>
+            <defs>
+              <pattern id="map-grid-pattern" width="28" height="28" patternUnits="userSpaceOnUse">
+                <path d="M 28 0 L 0 0 0 28" fill="none" stroke="var(--map-grid)" stroke-width="1"></path>
+              </pattern>
+            </defs>
+            <rect class="map-grid" x="0" y="0" width="1120" height="360"></rect>
+            <g aria-hidden="true">
+              <text class="map-label" x="28" y="34">Recorded route atlas</text>
+              <text class="map-label" x="1020" y="34">N</text>
+              <path d="M1030 68 L1030 42 M1030 42 L1024 51 M1030 42 L1036 51" fill="none" stroke="var(--muted)" stroke-width="2"></path>
+              <text class="map-label" x="44" y="328">Two forks · shared plugs · first-come queues</text>
+            </g>
+            <g id="road-layer" aria-hidden="true">
+              <path class="road-base" d="M60 180 L180 180"></path>
+              <path class="road-base" d="M180 180 Q220 100 285 100 L400 100 Q465 100 515 180"></path>
+              <path class="road-base" d="M180 180 Q245 260 330 260 Q425 260 515 180"></path>
+              <path class="road-base" d="M515 180 L630 180"></path>
+              <path class="road-base" d="M630 180 Q680 100 735 100 L850 100 Q920 100 965 180"></path>
+              <path class="road-base" d="M630 180 Q690 260 790 260 Q890 260 965 180"></path>
+              <path class="road-base" d="M965 180 L1080 180"></path>
+              <path class="road-center" d="M60 180 L180 180"></path>
+              <path class="road-center" d="M180 180 Q220 100 285 100 L400 100 Q465 100 515 180"></path>
+              <path class="road-center" d="M180 180 Q245 260 330 260 Q425 260 515 180"></path>
+              <path class="road-center" d="M515 180 L630 180"></path>
+              <path class="road-center" d="M630 180 Q680 100 735 100 L850 100 Q920 100 965 180"></path>
+              <path class="road-center" d="M630 180 Q690 260 790 260 Q890 260 965 180"></path>
+              <path class="road-center" d="M965 180 L1080 180"></path>
+            </g>
+            <g id="route-layer" aria-hidden="true"></g>
+            <g id="station-layer" aria-label="Charging stations">
+              <g class="station" data-station="S1" transform="translate(285 100)" aria-label="S1, 2 plugs">
+                <rect class="station-pad" x="-24" y="-18" width="48" height="36" rx="6"></rect>
+                <circle class="station-plug" cx="-8" cy="0" r="4"></circle><circle class="station-plug" cx="8" cy="0" r="4"></circle>
+                <text class="station-label" x="0" y="-27" text-anchor="middle">S1</text><text class="plug-label" x="0" y="31" text-anchor="middle">2 plugs</text>
+              </g>
+              <g class="station" data-station="S2" transform="translate(400 100)" aria-label="S2, 1 plug">
+                <rect class="station-pad" x="-24" y="-18" width="48" height="36" rx="6"></rect>
+                <circle class="station-plug" cx="0" cy="0" r="4"></circle>
+                <text class="station-label" x="0" y="-27" text-anchor="middle">S2</text><text class="plug-label" x="0" y="31" text-anchor="middle">1 plug</text>
+              </g>
+              <g class="station" data-station="S3" transform="translate(330 260)" aria-label="S3, 1 plug">
+                <rect class="station-pad" x="-24" y="-18" width="48" height="36" rx="6"></rect>
+                <circle class="station-plug" cx="0" cy="0" r="4"></circle>
+                <text class="station-label" x="0" y="-27" text-anchor="middle">S3</text><text class="plug-label" x="0" y="31" text-anchor="middle">1 plug</text>
+              </g>
+              <g class="station" data-station="S4" transform="translate(735 100)" aria-label="S4, 2 plugs">
+                <rect class="station-pad" x="-24" y="-18" width="48" height="36" rx="6"></rect>
+                <circle class="station-plug" cx="-8" cy="0" r="4"></circle><circle class="station-plug" cx="8" cy="0" r="4"></circle>
+                <text class="station-label" x="0" y="-27" text-anchor="middle">S4</text><text class="plug-label" x="0" y="31" text-anchor="middle">2 plugs</text>
+              </g>
+              <g class="station" data-station="S5" transform="translate(850 100)" aria-label="S5, 1 plug">
+                <rect class="station-pad" x="-24" y="-18" width="48" height="36" rx="6"></rect>
+                <circle class="station-plug" cx="0" cy="0" r="4"></circle>
+                <text class="station-label" x="0" y="-27" text-anchor="middle">S5</text><text class="plug-label" x="0" y="31" text-anchor="middle">1 plug</text>
+              </g>
+              <g class="station" data-station="S6" transform="translate(790 260)" aria-label="S6, 2 plugs">
+                <rect class="station-pad" x="-24" y="-18" width="48" height="36" rx="6"></rect>
+                <circle class="station-plug" cx="-8" cy="0" r="4"></circle><circle class="station-plug" cx="8" cy="0" r="4"></circle>
+                <text class="station-label" x="0" y="-27" text-anchor="middle">S6</text><text class="plug-label" x="0" y="31" text-anchor="middle">2 plugs</text>
+              </g>
+            </g>
+            <g id="node-layer" aria-hidden="true">
+              <circle class="node-dot" cx="60" cy="180" r="8"></circle><text class="node-label" x="60" y="211" text-anchor="middle">A</text>
+              <circle class="node-dot" cx="180" cy="180" r="8"></circle><text class="node-label" x="180" y="211" text-anchor="middle">J1</text>
+              <circle class="node-dot" cx="515" cy="180" r="8"></circle><text class="node-label" x="515" y="211" text-anchor="middle">M1</text>
+              <circle class="node-dot" cx="630" cy="180" r="8"></circle><text class="node-label" x="630" y="211" text-anchor="middle">J2</text>
+              <circle class="node-dot" cx="965" cy="180" r="8"></circle><text class="node-label" x="965" y="211" text-anchor="middle">M2</text>
+              <circle class="node-dot" cx="1080" cy="180" r="8"></circle><text class="node-label" x="1080" y="211" text-anchor="middle">B</text>
+            </g>
+            <g id="car-layer" aria-label="Vehicles"></g>
+          </svg>
+          <div class="map-overlay" aria-live="polite">
+            <span id="map-time">0:00 / 0:00</span>
+            <span id="follow-status">Following the fleet</span>
+          </div>
+          <div class="reality-modes" role="group" aria-label="Camera view">
+            <button type="button" data-camera="chase" aria-pressed="true">Chase</button>
+            <button type="button" data-camera="overview" aria-pressed="false">Overview</button>
+          </div>
+          <noscript>The recorded network is shown as a static map. Enable JavaScript for replay controls.</noscript>
+        </div>
+        <p class="map-caption">The line is a recorded plan. Cars use the timeline from one run, so a stop can be a queue or a charge, and the route is not being optimized in this page.</p>
+
+        <div class="controls-bar" aria-label="Replay controls">
+          <div class="control-group">
+            <label for="case-select">Scenario</label>
+            <select id="case-select" name="scenario"></select>
+          </div>
+          <div class="control-group">
+            <label for="algorithm-select">Algorithm</label>
+            <select id="algorithm-select" name="algorithm">
+              <option value="GA">GA</option>
+              <option value="PSO">PSO</option>
+            </select>
+          </div>
+          <div class="speed-group" role="group" aria-label="Replay speed">
+            <span class="speed-label">Speed</span>
+            <button class="speed-button" type="button" data-speed="1" aria-pressed="true">x1</button>
+            <button class="speed-button" type="button" data-speed="4" aria-pressed="false">x4</button>
+            <button class="speed-button" type="button" data-speed="16" aria-pressed="false">x16</button>
+          </div>
+          <div class="scrubber-group">
+            <label for="scrubber">Replay time</label>
+            <input id="scrubber" name="replay-time" type="range" min="0" max="1" value="0" step="0.1" aria-label="Replay time in minutes">
+            <div class="scrubber-meta"><button class="control-button" id="play-toggle" type="button" aria-pressed="false">Play</button><span id="time-label">0:00 / 0:00</span></div>
+          </div>
+        </div>
+
+        <div class="map-footer">
+          <p class="map-legend" aria-label="Map legend">
+            <span class="legend-item"><span class="legend-dot driving" aria-hidden="true"></span>Driving</span>
+            <span class="legend-item"><span class="legend-dot charging" aria-hidden="true"></span>Charging</span>
+            <span class="legend-item"><span class="legend-dot waiting" aria-hidden="true"></span>Waiting</span>
+            <span class="legend-item"><span class="legend-dot arrived" aria-hidden="true"></span>Arrived</span>
+          </p>
+          <p class="map-instruction">Click a car or a fleet card to follow it. Enter and Space also work on cars.</p>
+        </div>
+
+        <div class="fleet-panel" aria-labelledby="fleet-title">
+          <div class="fleet-panel-header">
+            <h3 id="fleet-title">Fleet replay</h3>
+            <p id="fleet-status" aria-live="polite">Select a vehicle to follow its recorded state.</p>
+          </div>
+          <div class="fleet-cards" id="fleet-cards"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section" id="trust" aria-labelledby="trust-title">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Benchmark summary</div>
+          <h2 id="trust-title">Which algorithm to trust</h2>
+        </div>
+        <p>We report weighted objective as makespan in minutes plus charging cost in EGP. Lower is better. Each stochastic run uses one of seeds 0 to 9.</p>
+      </div>
+
+      <div class="result-layout">
+        <div class="table-region" role="region" aria-label="Algorithm results table" tabindex="0">
+          <div class="table-scroll">
+            <table id="results-table">
+              <caption>Mean ± standard deviation of the weighted objective. Bold is the best mean. The dagger marks a result that is not significantly different from the best mean.</caption>
+              <thead><tr><th scope="col">Scenario</th><th scope="col">SA</th><th scope="col">GA</th><th scope="col">PSO</th><th scope="col">TLBO</th><th scope="col">DQN</th></tr></thead>
+              <tbody id="results-body"></tbody>
+            </table>
+          </div>
+          <p class="table-note">The DQN environment covers the double-fork network only, so the two single-fork rows have no DQN result.</p>
+        </div>
+        <aside class="claims-card" aria-labelledby="claims-title">
+          <h3 id="claims-title">What the summary shows</h3>
+          <ul>
+            <li id="claim-ga">Reading summary.csv…</li>
+            <li id="claim-pso">Reading summary.csv…</li>
+            <li id="claim-never">Reading summary.csv…</li>
+            <li id="claim-dqn">Reading summary.csv…</li>
+          </ul>
+        </aside>
+      </div>
+
+      <div class="figure-grid">
+        <figure>
+          <img src="assets/weighted_by_case.png" width="2880" height="1224" loading="lazy" alt="Box plots of weighted objective by scenario and algorithm">
+          <figcaption>Across all eight scenarios, the box plots show the spread that the table summarizes.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/five_algorithm_comparison.jpg" width="2779" height="1829" loading="lazy" alt="Comparison of five optimization algorithms for the EV fleet routing problem">
+          <figcaption>The paper figure compares the five methods on the same simulation model.</figcaption>
+        </figure>
+      </div>
+      <noscript><p class="table-note">This page needs JavaScript to load the committed benchmark data and replay controls.</p></noscript>
+    </section>
+
+    <section class="content-section" id="model" aria-labelledby="model-title">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Shared simulation</div>
+          <h2 id="model-title">The model</h2>
+        </div>
+        <p>We ask each optimizer to make the same set of decisions, then score every plan with the same route, charging, and queue simulation.</p>
+      </div>
+
+      <div class="model-layout">
+        <div class="model-copy text-card">
+          <h3>What a plan decides</h3>
+          <p>Each vehicle starts at depot A and finishes at destination B. A plan chooses which branch to take at each fork, how much energy to add at each station, and how fast to drive on every road within that road’s speed range.</p>
+          <ul class="model-points">
+            <li>Driving faster saves time but uses energy quadratically.</li>
+            <li>Charging slows above 80% battery.</li>
+            <li>Plugs are shared. Vehicles arriving together wait in a first-come, first-served queue.</li>
+          </ul>
+        </div>
+
+        <div class="model-tables">
+          <div>
+            <h3 class="subhead">Charging stations</h3>
+            <div class="compact-table table-scroll">
+              <table>
+                <thead><tr><th scope="col">Station</th><th scope="col">Power</th><th scope="col">Price</th><th scope="col">Plugs</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">S1</th><td>50 kW</td><td>13 EGP/kWh</td><td>2</td></tr>
+                  <tr><th scope="row">S2</th><td>180 kW</td><td>27 EGP/kWh</td><td>1</td></tr>
+                  <tr><th scope="row">S3</th><td>100 kW</td><td>20 EGP/kWh</td><td>1</td></tr>
+                  <tr><th scope="row">S4</th><td>60 kW</td><td>15 EGP/kWh</td><td>2</td></tr>
+                  <tr><th scope="row">S5</th><td>150 kW</td><td>25 EGP/kWh</td><td>1</td></tr>
+                  <tr><th scope="row">S6</th><td>80 kW</td><td>18 EGP/kWh</td><td>2</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="subhead">Default fleet</h3>
+            <div class="compact-table table-scroll">
+              <table>
+                <thead><tr><th scope="col">Vehicle</th><th scope="col">Battery</th><th scope="col">Start charge</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Vehicle 1</th><td>40 kWh</td><td>75%</td></tr>
+                  <tr><th scope="row">Vehicle 2</th><td>55 kWh</td><td>60%</td></tr>
+                  <tr><th scope="row">Vehicle 3</th><td>62 kWh</td><td>58%</td></tr>
+                  <tr><th scope="row">Vehicle 4</th><td>75 kWh</td><td>52%</td></tr>
+                  <tr><th scope="row">Vehicle 5</th><td>80 kWh</td><td>47%</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="scenario-strip" aria-label="The eight scenarios">
+        <div class="scenario-chip"><strong>Single Small</strong><span>Single fork, 5 vehicles</span></div>
+        <div class="scenario-chip"><strong>Single Large</strong><span>Single fork, 7 vehicles</span></div>
+        <div class="scenario-chip"><strong>Double Baseline</strong><span>Double fork, 5 vehicles</span></div>
+        <div class="scenario-chip"><strong>Double Sparse</strong><span>4 vehicles, 1 plug each</span></div>
+        <div class="scenario-chip"><strong>Double Balanced</strong><span>5 vehicles, balanced plugs</span></div>
+        <div class="scenario-chip"><strong>Double Premium</strong><span>4 vehicles, prices +25%</span></div>
+        <div class="scenario-chip"><strong>Double Congested</strong><span>6 vehicles, 1 plug fewer</span></div>
+        <div class="scenario-chip"><strong>Double High Demand</strong><span>7 vehicles, prices +15%</span></div>
+      </div>
+    </section>
+
+    <section class="content-section" id="paper" aria-labelledby="paper-title">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Reproducibility</div>
+          <h2 id="paper-title">Paper and code</h2>
+        </div>
+        <p>We keep the paper, citation metadata, source code, and generated benchmark outputs in the repository.</p>
+      </div>
+
+      <div class="paper-layout">
+        <div class="link-card">
+          <h3>Read and cite the work</h3>
+          <ul class="link-list">
+            <li><a href="docs/EV_Fleet_Routing_Optimization.pdf">Read the paper as a PDF</a></li>
+            <li><a href="https://github.com/youssefrfarid/ev-fleet-routing-optimization">Open the GitHub repository</a></li>
+            <li><a href="CITATION.cff">Use the CITATION.cff metadata</a></li>
+          </ul>
+        </div>
+        <div class="code-card">
+          <h3>Run one benchmark</h3>
+          <pre><code>git clone https://github.com/youssefrfarid/ev-fleet-routing-optimization.git
+cd ev-fleet-routing-optimization
+uv sync --all-extras --all-groups
+uv run python scripts/run_case_studies.py --cases double_baseline --algorithms ga --seed 0</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section" id="limits" aria-labelledby="limits-title">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Scope</div>
+          <h2 id="limits-title">What this does not show</h2>
+        </div>
+        <p>These results answer a constrained simulation question. They do not claim that the simulation is a deployment plan.</p>
+      </div>
+      <div class="limitations">
+        <div class="limitation-card">
+          <strong>Simulation only</strong>
+          <p>We show no real vehicles and use no field data. The experiment uses one synthetic two-fork road network.</p>
+        </div>
+        <div class="limitation-card">
+          <strong>Run variability</strong>
+          <p>The metaheuristics are stochastic and use 10 seeds. DQN is a baseline with limited training, 500 episodes.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section" id="team" aria-labelledby="team-title">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Equal credit</div>
+          <h2 id="team-title">Team</h2>
+        </div>
+        <p>We are five authors from the German University in Cairo, with equal credit for this project.</p>
+      </div>
+      <div class="team-grid">
+        <div class="team-card"><strong>Andrew Abdelmalak</strong><span><a href="https://github.com/andrew-abdelmalak">@andrew-abdelmalak</a></span></div>
+        <div class="team-card"><strong>Daniel Ekdawi</strong><span><a href="https://github.com/Dann303">@Dann303</a></span></div>
+        <div class="team-card"><strong>Daniel Boules</strong><span><a href="https://github.com/daniel-boules">@daniel-boules</a></span></div>
+        <div class="team-card"><strong>David Girgis</strong><span><a href="https://github.com/davidlouiss">@davidlouiss</a></span></div>
+        <div class="team-card"><strong>Youssef Farid</strong><span><a href="https://github.com/youssefrfarid">@youssefrfarid</a></span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>EV Fleet Routing Optimization · version 2.0.0 · Apache-2.0</p>
+    <div class="footer-links">
+      <a href="docs/EV_Fleet_Routing_Optimization.pdf">Paper</a>
+      <a href="CITATION.cff">Citation</a>
+      <a href="https://github.com/youssefrfarid/ev-fleet-routing-optimization">Source code</a>
+    </div>
+  </footer>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/reality.js" defer></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const data = window.DATA;
+      const scenarioLabels = {
+        single_small: "Single Small",
+        single_large: "Single Large",
+        double_baseline: "Double Baseline",
+        double_sparse: "Double Sparse",
+        double_balanced: "Double Balanced",
+        double_premium: "Double Premium",
+        double_congested: "Double Congested",
+        double_high_demand: "Double High Demand",
+      };
+      const algorithmLabels = { SA: "SA", GA: "GA", PSO: "PSO", TLBO: "TLBO", DQN: "DQN" };
+      const vehicleColors = ["#a84e2e", "#0b6b53", "#265f98", "#8b641e", "#6a4183", "#4c6c55", "#8a3e62"];
+      const nodePoints = {
+        A: [60, 180],
+        J1: [180, 180],
+        S1: [285, 100],
+        S2: [400, 100],
+        S3: [330, 260],
+        M1: [515, 180],
+        J2: [630, 180],
+        S4: [735, 100],
+        S5: [850, 100],
+        S6: [790, 260],
+        M2: [965, 180],
+        B: [1080, 180],
+      };
+      const edgeCurves = {
+        "A>J1": [[60, 180], [100, 180], [140, 180], [180, 180]],
+        "J1>S1": [[180, 180], [205, 130], [245, 100], [285, 100]],
+        "S1>S2": [[285, 100], [325, 100], [360, 100], [400, 100]],
+        "S2>M1": [[400, 100], [450, 100], [485, 140], [515, 180]],
+        "J1>S3": [[180, 180], [220, 230], [275, 260], [330, 260]],
+        "S3>M1": [[330, 260], [395, 260], [460, 230], [515, 180]],
+        "M1>J2": [[515, 180], [550, 180], [595, 180], [630, 180]],
+        "J2>S4": [[630, 180], [660, 130], [700, 100], [735, 100]],
+        "S4>S5": [[735, 100], [775, 100], [810, 100], [850, 100]],
+        "S5>M2": [[850, 100], [900, 100], [935, 140], [965, 180]],
+        "J2>S6": [[630, 180], [670, 230], [730, 260], [790, 260]],
+        "S6>M2": [[790, 260], [850, 260], [915, 225], [965, 180]],
+        "M2>B": [[965, 180], [1005, 180], [1045, 180], [1080, 180]],
+      };
+      const edgePaths = {
+        "A>J1": "M60 180 L180 180",
+        "J1>S1": "M180 180 Q220 100 285 100",
+        "S1>S2": "M285 100 L400 100",
+        "S2>M1": "M400 100 Q465 100 515 180",
+        "J1>S3": "M180 180 Q245 260 330 260",
+        "S3>M1": "M330 260 Q425 260 515 180",
+        "M1>J2": "M515 180 L630 180",
+        "J2>S4": "M630 180 Q680 100 735 100",
+        "S4>S5": "M735 100 L850 100",
+        "S5>M2": "M850 100 Q920 100 965 180",
+        "J2>S6": "M630 180 Q690 260 790 260",
+        "S6>M2": "M790 260 Q890 260 965 180",
+        "M2>B": "M965 180 L1080 180",
+      };
+      const stationNodes = new Set(["S1", "S2", "S3", "S4", "S5", "S6"]);
+      const summaryByCase = new Map();
+      for (const row of data.summary) {
+        if (!summaryByCase.has(row.case)) summaryByCase.set(row.case, new Map());
+        summaryByCase.get(row.case).set(row.algorithm, row);
+      }
+
+      const elements = {
+        caseSelect: document.querySelector("#case-select"),
+        algorithmSelect: document.querySelector("#algorithm-select"),
+        playToggle: document.querySelector("#play-toggle"),
+        scrubber: document.querySelector("#scrubber"),
+        timeLabel: document.querySelector("#time-label"),
+        mapTime: document.querySelector("#map-time"),
+        runContext: document.querySelector("#run-context"),
+        followStatus: document.querySelector("#follow-status"),
+        fleetStatus: document.querySelector("#fleet-status"),
+        fleetCards: document.querySelector("#fleet-cards"),
+        carLayer: document.querySelector("#car-layer"),
+        routeLayer: document.querySelector("#route-layer"),
+        stationLayer: document.querySelector("#station-layer"),
+        resultsBody: document.querySelector("#results-body"),
+        metricWeighted: document.querySelector("#metric-weighted"),
+        metricMakespan: document.querySelector("#metric-makespan"),
+        metricCost: document.querySelector("#metric-cost"),
+        metricQueue: document.querySelector("#metric-queue"),
+      };
+
+      let currentCase = "double_baseline";
+      let currentAlgorithm = "GA";
+      let currentRun = null;
+      let currentDuration = 0;
+      let currentTime = 0;
+      let selectedVehicle = 0;
+      let playbackSpeed = 1;
+      let playing = false;
+      let lastFrame = 0;
+      let animationFrame = 0;
+      let realityMounted = false;
+
+      function formatNumber(value) {
+        return new Intl.NumberFormat("en", { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(value);
+      }
+
+      function formatTime(minutes) {
+        const totalSeconds = Math.max(0, Math.round(minutes * 60));
+        const hours = Math.floor(totalSeconds / 3600);
+        const mins = Math.floor((totalSeconds % 3600) / 60);
+        const secs = totalSeconds % 60;
+        if (hours > 0) return `${hours}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+        return `${mins}:${String(secs).padStart(2, "0")}`;
+      }
+
+      function runDuration(run) {
+        return Math.max(...run.timeline.map((vehicle) => Number(vehicle.arrival.B)));
+      }
+
+      function summaryRow(caseKey, algorithm) {
+        return summaryByCase.get(caseKey)?.get(algorithm) || null;
+      }
+
+      function renderResultsTable() {
+        elements.resultsBody.innerHTML = data.scenario_order.map((caseKey) => {
+          const cells = data.algorithm_order.map((algorithm) => {
+            const row = summaryRow(caseKey, algorithm);
+            if (!row) return "<td>–</td>";
+            const value = `${formatNumber(row.weighted_mean)} ± ${formatNumber(row.weighted_sd)}`;
+            const formatted = row.is_best ? `<strong>${value}</strong>` : value;
+            const dagger = !row.is_best && row.p_vs_best !== null && row.p_vs_best >= 0.05
+              ? ' <span class="dagger" title="Not significantly different from the best mean">†</span>'
+              : "";
+            return `<td>${formatted}${dagger}</td>`;
+          }).join("");
+          return `<tr><th scope="row">${scenarioLabels[caseKey]}</th>${cells}</tr>`;
+        }).join("");
+      }
+
+      function renderClaims() {
+        const cases = data.scenario_order;
+        const gaRows = cases.map((caseKey) => summaryRow(caseKey, "GA")).filter(Boolean);
+        const gaWins = gaRows.filter((row) => row.is_best).length;
+        const gaSpreadLeads = gaRows.filter((row) => {
+          const available = data.algorithm_order.map((algorithm) => summaryRow(row.case, algorithm)).filter(Boolean);
+          return row.weighted_sd === Math.min(...available.map((candidate) => candidate.weighted_sd));
+        }).length;
+        const psoWinCases = cases.filter((caseKey) => summaryRow(caseKey, "PSO")?.is_best);
+        const psoRatios = cases.map((caseKey) => {
+          const ga = summaryRow(caseKey, "GA");
+          const pso = summaryRow(caseKey, "PSO");
+          return ga && pso ? pso.weighted_sd / ga.weighted_sd : null;
+        }).filter((ratio) => ratio !== null);
+        const dqnRatios = cases.map((caseKey) => {
+          const ga = summaryRow(caseKey, "GA");
+          const dqn = summaryRow(caseKey, "DQN");
+          return ga && dqn ? dqn.cost_mean / ga.cost_mean : null;
+        }).filter((ratio) => ratio !== null);
+        const minSpread = Math.round(Math.min(...psoRatios));
+        const maxSpread = Math.round(Math.max(...psoRatios));
+        const minDqn = Math.min(...dqnRatios).toFixed(1);
+        const maxDqn = Math.max(...dqnRatios).toFixed(1);
+        const psoLabels = psoWinCases.map((caseKey) => scenarioLabels[caseKey]).join(" and ");
+
+        document.querySelector("#claim-ga").textContent = `GA has the best mean in ${gaWins} of ${cases.length} scenarios and the smallest spread in ${gaSpreadLeads} of ${cases.length}.`;
+        document.querySelector("#claim-pso").textContent = `PSO wins ${psoLabels}, the small-fleet scarce or expensive charging cases. Its spread is about ${minSpread} to ${maxSpread} times GA's.`;
+        document.querySelector("#claim-never").textContent = "TLBO and SA never lead on mean weighted objective in this table.";
+        document.querySelector("#claim-dqn").textContent = `DQN's charging cost is ${minDqn} to ${maxDqn} times GA's in the double-fork rows where both are reported.`;
+      }
+
+      function cubicPoint(curve, fraction) {
+        const t = Math.max(0, Math.min(1, fraction));
+        const mt = 1 - t;
+        const x = (mt ** 3 * curve[0][0]) + (3 * mt ** 2 * t * curve[1][0]) + (3 * mt * t ** 2 * curve[2][0]) + (t ** 3 * curve[3][0]);
+        const y = (mt ** 3 * curve[0][1]) + (3 * mt ** 2 * t * curve[1][1]) + (3 * mt * t ** 2 * curve[2][1]) + (t ** 3 * curve[3][1]);
+        return [x, y];
+      }
+
+      function edgeKey(from, to) {
+        return `${from}>${to}`;
+      }
+
+      function stateAt(vehicle, time) {
+        const route = vehicle.route;
+        for (let index = 0; index < route.length - 1; index += 1) {
+          const from = route[index];
+          const to = route[index + 1];
+          const start = Number(vehicle.departure[from] ?? vehicle.arrival[from] ?? 0);
+          const end = Number(vehicle.arrival[to] ?? start);
+          const key = edgeKey(from, to);
+          if (time < start) return stoppedState(vehicle, from, time);
+          if (time <= end) {
+            const fraction = end === start ? 1 : (time - start) / (end - start);
+            return {
+              kind: "driving",
+              node: null,
+              from,
+              to,
+              point: cubicPoint(edgeCurves[key] || [nodePoints[from], nodePoints[from], nodePoints[to], nodePoints[to]], fraction),
+              status: `Driving ${from} to ${to}`,
+              speed: Number(vehicle.speed_kmh[key] || 0),
+            };
+          }
+          const departureAtNode = Number(vehicle.departure[to] ?? end);
+          if (time <= departureAtNode) return stoppedState(vehicle, to, time);
+        }
+        const finalNode = route[route.length - 1];
+        return {
+          kind: "arrived",
+          node: finalNode,
+          point: nodePoints[finalNode],
+          status: `Arrived at ${finalNode}`,
+          speed: null,
+        };
+      }
+
+      function stoppedState(vehicle, node, time) {
+        const arrivalAt = Number(vehicle.arrival[node] ?? 0);
+        const departureAt = Number(vehicle.departure[node] ?? arrivalAt);
+        const chargeStart = vehicle.charge_start?.[node] === undefined ? null : Number(vehicle.charge_start[node]);
+        if (node === "B") return { kind: "arrived", node, point: nodePoints[node], status: "Arrived at B", speed: null };
+        if (node === "A") return { kind: "waiting", node, point: nodePoints[node], status: "Ready at A", speed: null };
+        if (chargeStart !== null && time < chargeStart) {
+          const queue = Math.max(0, chargeStart - arrivalAt);
+          return { kind: "waiting", node, point: nodePoints[node], status: `Waiting at ${node} · ${formatNumber(queue)} min queue`, speed: null };
+        }
+        if (chargeStart !== null && time < departureAt) {
+          const charge = Number(vehicle.charge_kwh?.[node] || 0);
+          return { kind: "charging", node, point: nodePoints[node], status: `Charging at ${node} · ${formatNumber(charge)} kWh`, speed: null };
+        }
+        return { kind: "waiting", node, point: nodePoints[node], status: `Stopped at ${node}`, speed: null };
+      }
+
+      function routePath(route) {
+        return route.slice(0, -1).map((from, index) => edgePaths[edgeKey(from, route[index + 1])] || "").join(" ");
+      }
+
+      function renderRouteLines() {
+        elements.routeLayer.innerHTML = currentRun.timeline.map((vehicle, index) => `<path class="route-trace" data-vehicle="${vehicle.vehicle_id}" style="--vehicle-color: ${vehicleColors[index % vehicleColors.length]}" d="${routePath(vehicle.route)}"></path>`).join("");
+      }
+
+      function renderCars() {
+        elements.carLayer.innerHTML = currentRun.timeline.map((vehicle, index) => `<g class="car-marker" data-vehicle="${vehicle.vehicle_id}" data-state="waiting" style="--vehicle-color: ${vehicleColors[index % vehicleColors.length]}" role="button" tabindex="0" aria-label="Follow Vehicle ${vehicle.vehicle_id + 1}"><circle class="car-dot" cx="0" cy="0" r="13"></circle><text class="car-label" x="0" y="4">V${vehicle.vehicle_id + 1}</text></g>`).join("");
+        elements.carLayer.querySelectorAll(".car-marker").forEach((marker) => {
+          const vehicleId = Number(marker.dataset.vehicle);
+          marker.addEventListener("click", () => selectVehicle(vehicleId));
+          marker.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              selectVehicle(vehicleId);
+            }
+          });
+        });
+      }
+
+      function renderFleetCards() {
+        elements.fleetCards.innerHTML = currentRun.timeline.map((vehicle, index) => `<button class="fleet-card" type="button" data-vehicle="${vehicle.vehicle_id}" aria-pressed="${vehicle.vehicle_id === selectedVehicle}" style="--vehicle-color: ${vehicleColors[index % vehicleColors.length]}"><span>Vehicle ${vehicle.vehicle_id + 1}</span><strong>${vehicle.route.join(" → ")}</strong><small class="fleet-state">Ready at A</small><small class="fleet-speed">Recorded speed data</small></button>`).join("");
+        elements.fleetCards.querySelectorAll(".fleet-card").forEach((card) => card.addEventListener("click", () => selectVehicle(Number(card.dataset.vehicle))));
+      }
+
+      function selectVehicle(vehicleId) {
+        selectedVehicle = vehicleId;
+        updateFrame();
+        const vehicle = currentRun.timeline.find((candidate) => candidate.vehicle_id === vehicleId);
+        if (vehicle) elements.fleetStatus.textContent = `Following Vehicle ${vehicleId + 1}. ${stateAt(vehicle, currentTime).status}.`;
+      }
+
+      function updateStations(states) {
+        elements.stationLayer.querySelectorAll(".station").forEach((station) => {
+          const stationName = station.dataset.station;
+          const active = states.some((state) => state.node === stationName && state.kind !== "arrived");
+          station.classList.toggle("is-active", active);
+        });
+      }
+
+      function updateFrame() {
+        if (!currentRun) return;
+        const states = currentRun.timeline.map((vehicle) => stateAt(vehicle, currentTime));
+        const markers = elements.carLayer.querySelectorAll(".car-marker");
+        const traces = elements.routeLayer.querySelectorAll(".route-trace");
+        states.forEach((state, index) => {
+          const vehicle = currentRun.timeline[index];
+          const marker = markers[index];
+          if (!marker) return;
+          marker.setAttribute("transform", `translate(${state.point[0]} ${state.point[1]})`);
+          marker.dataset.state = state.kind;
+          marker.classList.toggle("is-followed", vehicle.vehicle_id === selectedVehicle);
+          marker.setAttribute("aria-label", `Follow Vehicle ${vehicle.vehicle_id + 1}, ${state.status}`);
+          if (traces[index]) traces[index].classList.toggle("is-followed", vehicle.vehicle_id === selectedVehicle);
+          const card = elements.fleetCards.querySelector(`[data-vehicle="${vehicle.vehicle_id}"]`);
+          if (card) {
+            card.setAttribute("aria-pressed", String(vehicle.vehicle_id === selectedVehicle));
+            const stateText = card.querySelector(".fleet-state");
+            const speedText = card.querySelector(".fleet-speed");
+            if (stateText) stateText.textContent = state.status;
+            if (speedText) speedText.textContent = state.speed === null ? "Stationary" : `${formatNumber(state.speed)} km/h recorded`;
+          }
+        });
+        updateStations(states);
+        if (realityMounted) window.RealityView.update(states, selectedVehicle, currentTime);
+        const selectedState = states.find((_, index) => currentRun.timeline[index].vehicle_id === selectedVehicle) || states[0];
+        const selectedNumber = currentRun.timeline.find((vehicle) => vehicle.vehicle_id === selectedVehicle)?.vehicle_id + 1 || 1;
+        elements.followStatus.textContent = `Vehicle ${selectedNumber}: ${selectedState.status} · ${selectedState.speed === null ? "Stationary" : `${formatNumber(selectedState.speed)} km/h recorded`}`;
+        elements.mapTime.textContent = `${formatTime(currentTime)} / ${formatTime(currentDuration)}`;
+        elements.timeLabel.textContent = `${formatTime(currentTime)} / ${formatTime(currentDuration)}`;
+        elements.scrubber.value = String(currentTime);
+      }
+
+      function setPlaying(nextPlaying) {
+        playing = nextPlaying;
+        if (realityMounted) window.RealityView.setPlaying(playing);
+        elements.playToggle.textContent = playing ? "Pause" : "Play";
+        elements.playToggle.setAttribute("aria-pressed", String(playing));
+        if (playing) {
+          lastFrame = performance.now();
+          animationFrame = requestAnimationFrame(animate);
+        } else if (animationFrame) {
+          cancelAnimationFrame(animationFrame);
+          animationFrame = 0;
+        }
+      }
+
+      function animate(now) {
+        if (!playing) return;
+        const elapsedSeconds = Math.max(0, (now - lastFrame) / 1000);
+        lastFrame = now;
+        currentTime = Math.min(currentDuration, currentTime + elapsedSeconds * playbackSpeed * 10);
+        updateFrame();
+        if (currentTime >= currentDuration) {
+          setPlaying(false);
+          return;
+        }
+        animationFrame = requestAnimationFrame(animate);
+      }
+
+      function loadRun() {
+        setPlaying(false);
+        currentRun = data.replay[currentCase][currentAlgorithm];
+        currentDuration = runDuration(currentRun);
+        currentTime = 0;
+        selectedVehicle = currentRun.timeline[0]?.vehicle_id ?? 0;
+        const metrics = currentRun.metrics;
+        elements.metricWeighted.textContent = formatNumber(metrics.weighted);
+        elements.metricMakespan.textContent = formatNumber(metrics.makespan);
+        elements.metricCost.textContent = formatNumber(metrics.cost);
+        elements.metricQueue.textContent = formatNumber(metrics.queue_time);
+        elements.runContext.textContent = `One recorded run, seed ${currentRun.seed}, ${scenarioLabels[currentCase]}, ${algorithmLabels[currentAlgorithm]}.`;
+        elements.scrubber.max = String(currentDuration);
+        elements.scrubber.value = "0";
+        renderRouteLines();
+        renderCars();
+        renderFleetCards();
+        if (realityMounted) window.RealityView.setRun(currentRun.timeline);
+        updateFrame();
+      }
+
+      function populateScenarioSelect() {
+        const replayCases = data.scenario_order.filter((caseKey) => data.replay[caseKey]);
+        elements.caseSelect.innerHTML = replayCases.map((caseKey) => `<option value="${caseKey}">${scenarioLabels[caseKey]}</option>`).join("");
+        elements.caseSelect.value = currentCase;
+      }
+
+      elements.caseSelect.addEventListener("change", () => {
+        currentCase = elements.caseSelect.value;
+        loadRun();
+      });
+      elements.algorithmSelect.addEventListener("change", () => {
+        currentAlgorithm = elements.algorithmSelect.value;
+        loadRun();
+      });
+      elements.playToggle.addEventListener("click", () => setPlaying(!playing));
+      elements.scrubber.addEventListener("input", () => {
+        currentTime = Number(elements.scrubber.value);
+        updateFrame();
+      });
+      document.querySelectorAll("[data-speed]").forEach((button) => button.addEventListener("click", () => {
+        playbackSpeed = Number(button.dataset.speed);
+        document.querySelectorAll("[data-speed]").forEach((candidate) => candidate.setAttribute("aria-pressed", String(candidate === button)));
+      }));
+
+      function configureReality() {
+        const hero = document.querySelector(".hero");
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduced && realityMounted) {
+          window.RealityView.dispose(); realityMounted = false; hero.classList.remove("reality-active");
+        }
+        if (reduced || realityMounted || !window.RealityView) return;
+        hero.classList.add("reality-active");
+        try {
+          realityMounted = window.RealityView.mount(document.querySelector("#reality-canvas"), { nodePoints, edgeCurves, vehicleColors });
+          if (realityMounted) {
+            document.querySelectorAll("[data-camera]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.camera === "chase")));
+            window.RealityView.setRun(currentRun.timeline);
+            window.RealityView.setPlaying(playing);
+            updateFrame();
+          }
+        } catch (error) {
+          window.RealityView.dispose(); realityMounted = false;
+          console.error("Reality view could not start", error);
+        }
+        if (!realityMounted) hero.classList.remove("reality-active");
+      }
+      document.querySelectorAll("[data-camera]").forEach((button) => button.addEventListener("click", () => {
+        if (!realityMounted) return;
+        window.RealityView.setMode(button.dataset.camera);
+        document.querySelectorAll("[data-camera]").forEach((candidate) => candidate.setAttribute("aria-pressed", String(candidate === button)));
+      }));
+      const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+      motionPreference.addEventListener("change", configureReality);
+      document.addEventListener("DOMContentLoaded", configureReality);
+
+      renderResultsTable();
+      renderClaims();
+      populateScenarioSelect();
+      loadRun();
+    })();
+  </script>
+</body>
+</html>
