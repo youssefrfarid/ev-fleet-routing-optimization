@@ -1,0 +1,45 @@
+\begin{tikzpicture}
+\pgfplotstableread{data/weighted_by_case.csv}\boxData
+% Freeze each statistic in the plot options before advancing to the next row.
+\newcommand{\boxStatistic}[3]{%
+  \pgfplotstablegetelem{#1}{#2}\of\boxData
+  \let#3=\pgfplotsretval%
+}
+\newcommand{\caseBoxes}[2][]{%
+  \nextgroupplot[title={#2},#1]
+  \pgfplotstableforeachcolumnelement{case}\of\boxData\as\caseTitle{%
+    \ifnum\pdfstrcmp{\caseTitle}{#2}=0\relax
+      \boxStatistic{\pgfplotstablerow}{position}{\boxPosition}
+      \boxStatistic{\pgfplotstablerow}{lower_whisker}{\boxLow}
+      \boxStatistic{\pgfplotstablerow}{q1}{\boxFirst}
+      \boxStatistic{\pgfplotstablerow}{median}{\boxMedian}
+      \boxStatistic{\pgfplotstablerow}{q3}{\boxThird}
+      \boxStatistic{\pgfplotstablerow}{upper_whisker}{\boxHigh}
+      \edef\drawBox{\noexpand\addplot[black,boxplot prepared={
+        draw position=\boxPosition,lower whisker=\boxLow,lower quartile=\boxFirst,
+        median=\boxMedian,upper quartile=\boxThird,upper whisker=\boxHigh}] coordinates {};}
+      \drawBox
+    \fi
+  }
+  \addplot[only marks,mark=o,mark size=1.5pt,black,
+    x filter/.code={\ifnum\pdfstrcmp{\thisrow{case}}{#2}=0\relax\else\def\pgfmathresult{}\fi},
+    filter discard warning=false] table[x=position,y=weighted] {data/weighted_fliers.csv};
+}
+\begin{groupplot}[
+  paper axis, group style={group size=4 by 2,horizontal sep=.060\textwidth,vertical sep=34pt},
+  scale only axis, width=.184\textwidth, height=.209\textwidth,
+  ymajorgrids, xmin=.5, xmax=5.5, xtick={1,2,3,4,5}, xticklabels={SA,GA,PSO,TLBO,DQN},
+  boxplot/draw direction=y, boxplot/box extend=.6,
+  boxplot/every median/.style={draw=black},
+  title style={at={(0.5,1.02)},anchor=south},
+]
+\caseBoxes[xmax=4.5,ylabel={Weighted objective $f$},ymin=233.7,ymax=825.5,ytick={300,400,...,800}]{Single-Small}
+\caseBoxes[xmax=4.5,ymin=242.3,ymax=1193.2,ytick={400,600,800,1000}]{Single-Large}
+\caseBoxes[ymin=1131.2,ymax=6826.2,ytick={2000,3000,...,6000}]{Double-Baseline}
+\caseBoxes[ymin=996.4,ymax=5831.4,ytick={1000,2000,...,5000}]{Double-Sparse}
+\caseBoxes[ylabel={Weighted objective $f$},ymin=1340,ymax=7038.8,ytick={2000,3000,...,7000}]{Double-Balanced}
+\caseBoxes[ymin=887.7,ymax=7169.8,ytick={1000,2000,...,7000}]{Double-Premium}
+\caseBoxes[ymin=1949.8,ymax=7998.1,ytick={2000,3000,...,7000}]{Double-Congested}
+\caseBoxes[ymin=2089.5,ymax=12598.9,ytick={4000,6000,...,12000}]{Double-High Demand}
+\end{groupplot}
+\end{tikzpicture}
