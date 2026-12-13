@@ -1,0 +1,7 @@
+{
+  "name": "reality-view",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=../assets/reality.js" },
+  "devDependencies": { "esbuild": "0.25.12", "three": "0.187.0" }
+}

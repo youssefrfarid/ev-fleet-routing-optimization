@@ -314,6 +314,49 @@
       box-shadow: var(--shadow);
     }
 
+
+    .reality-canvas, .reality-modes { display: none; }
+    .hero.reality-active { position: relative; padding-top: 0; }
+    .reality-active .hero-top { position: absolute; z-index: 2; top: 1.25rem; left: 1.25rem; right: 1.25rem; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin: 0; pointer-events: none; }
+    .reality-active .hero-top > div:first-child { max-width: 31rem; padding: 0.8rem 1rem; border: 1px solid #465057; background: rgba(11, 13, 16, 0.94); }
+    .reality-active h1 { max-width: 18ch; margin-top: 0.4rem; color: #f5f8f8; font-size: clamp(1.7rem, 3vw, 3rem); }
+    .reality-active .hero-deck { margin: 0.55rem 0 0; color: #e1e7e8; font-size: 0.9rem; }
+    .reality-active .eyebrow, .reality-active .run-label, .reality-active .run-label .label { color: #d9e3e4; }
+    .reality-active .run-label { margin-top: 0.65rem; font-size: 0.75rem; }
+    .reality-active .run-label .label { border-color: #7c8b90; }
+    .reality-active .metric-strip { width: min(26rem, 40%); gap: 0.35rem; }
+    .reality-active .metric-card { padding: 0.5rem 0.65rem; border-top: 1px solid #7e9499; background: rgba(11, 13, 16, 0.94); box-shadow: none; }
+    .reality-active .metric-card .eyebrow { font-size: 0.62rem; }
+    .reality-active .metric-card .metric-value { color: #fff; font-size: 1.3rem; }
+    .reality-active .metric-card .metric-unit { color: #d9e3e4; }
+    .reality-active .map-panel { padding: 0; border: 0; box-shadow: none; }
+    .reality-active .map-frame { height: min(78vh, 720px); min-height: 460px; overflow: hidden; border: 0; background: #0b0d10; }
+    .reality-active .reality-canvas { display: block; position: absolute; inset: 0; }
+    .reality-canvas canvas { display: block; width: 100%; height: 100%; }
+    .reality-active #network-map { display: none; }
+    .reality-active .map-overlay { top: auto; right: auto; bottom: 1rem; left: 1rem; justify-content: flex-start; max-width: 65%; color: #f5f8f8; text-align: left; }
+    .reality-active .map-overlay span { border-color: #6c7a80; background: rgba(11, 13, 16, 0.94); }
+    .reality-active .reality-modes { position: absolute; right: 1rem; bottom: 1rem; display: flex; gap: 0.35rem; }
+    .reality-modes button { padding: 0.55rem 0.7rem; border: 1px solid #8da0a5; background: #141a1d; color: #fff; font: inherit; cursor: pointer; }
+    .reality-modes button[aria-pressed="true"] { background: #dceced; color: #11191b; }
+    .reality-modes button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    @media (max-width: 700px) {
+      .reality-active .hero-top { position: static; display: block; margin: 0 0 0.5rem; pointer-events: auto; }
+      .reality-active .map-frame { height: 62vh; min-height: 420px; }
+      .reality-active .hero-top > div:first-child { padding: 0.55rem; }
+      .reality-active h1 { font-size: 1.45rem; }
+      .reality-active .hero-deck { font-size: 0.78rem; }
+      .reality-active .run-label { font-size: 0.68rem; }
+      .reality-active .metric-strip { width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 0.35rem; }
+      .reality-active .metric-card { padding: 0.35rem; }
+      .reality-active .metric-card .eyebrow { font-size: 0.52rem; letter-spacing: 0; }
+      .reality-active .metric-card .metric-value { font-size: 1rem; }
+      .reality-active .metric-card .metric-unit { font-size: 0.62rem; }
+      .reality-active .map-overlay { left: 0.5rem; bottom: 0.5rem; max-width: 55%; font-size: 0.68rem; }
+      .reality-active .reality-modes { right: 0.5rem; bottom: 0.5rem; }
+      .reality-modes button { padding: 0.45rem; font-size: 0.75rem; }
+    }
+
     .map-frame {
       position: relative;
       border: 1px solid var(--line);
@@ -1210,6 +1253,7 @@
 
       <div class="map-panel">
         <div class="map-frame">
+          <div class="reality-canvas" id="reality-canvas"></div>
           <svg id="network-map" viewBox="0 0 1120 360" role="img" aria-labelledby="network-title network-desc">
             <title id="network-title">Recorded electric vehicle fleet replay on a two-fork road network</title>
             <desc id="network-desc">Cars move from depot A to destination B. Station pads show their plug counts. Click a car or a fleet card to follow it.</desc>
@@ -1288,6 +1332,11 @@
             <span id="map-time">0:00 / 0:00</span>
             <span id="follow-status">Following the fleet</span>
           </div>
+          <div class="reality-modes" role="group" aria-label="Camera view">
+            <button type="button" data-camera="chase" aria-pressed="true">Chase</button>
+            <button type="button" data-camera="overview" aria-pressed="false">Overview</button>
+          </div>
+          <noscript>The recorded network is shown as a static map. Enable JavaScript for replay controls.</noscript>
         </div>
         <p class="map-caption">The line is a recorded plan. Cars use the timeline from one run, so a stop can be a queue or a charge, and the route is not being optimized in this page.</p>
 
@@ -1524,6 +1573,7 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
   </footer>
 
   <script src="assets/data.js"></script>
+  <script src="assets/reality.js" defer></script>
   <script>
     (() => {
       "use strict";
@@ -1623,6 +1673,7 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
       let playing = false;
       let lastFrame = 0;
       let animationFrame = 0;
+      let realityMounted = false;
 
       function formatNumber(value) {
         return new Intl.NumberFormat("en", { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(value);
@@ -1821,9 +1872,10 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
           }
         });
         updateStations(states);
+        if (realityMounted) window.RealityView.update(states, selectedVehicle, currentTime);
         const selectedState = states.find((_, index) => currentRun.timeline[index].vehicle_id === selectedVehicle) || states[0];
         const selectedNumber = currentRun.timeline.find((vehicle) => vehicle.vehicle_id === selectedVehicle)?.vehicle_id + 1 || 1;
-        elements.followStatus.textContent = `Vehicle ${selectedNumber}: ${selectedState.status}`;
+        elements.followStatus.textContent = `Vehicle ${selectedNumber}: ${selectedState.status} · ${selectedState.speed === null ? "Stationary" : `${formatNumber(selectedState.speed)} km/h recorded`}`;
         elements.mapTime.textContent = `${formatTime(currentTime)} / ${formatTime(currentDuration)}`;
         elements.timeLabel.textContent = `${formatTime(currentTime)} / ${formatTime(currentDuration)}`;
         elements.scrubber.value = String(currentTime);
@@ -1831,6 +1883,7 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
 
       function setPlaying(nextPlaying) {
         playing = nextPlaying;
+        if (realityMounted) window.RealityView.setPlaying(playing);
         elements.playToggle.textContent = playing ? "Pause" : "Play";
         elements.playToggle.setAttribute("aria-pressed", String(playing));
         if (playing) {
@@ -1872,6 +1925,7 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
         renderRouteLines();
         renderCars();
         renderFleetCards();
+        if (realityMounted) window.RealityView.setRun(currentRun.timeline);
         updateFrame();
       }
 
@@ -1898,6 +1952,37 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
         playbackSpeed = Number(button.dataset.speed);
         document.querySelectorAll("[data-speed]").forEach((candidate) => candidate.setAttribute("aria-pressed", String(candidate === button)));
       }));
+
+      function configureReality() {
+        const hero = document.querySelector(".hero");
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduced && realityMounted) {
+          window.RealityView.dispose(); realityMounted = false; hero.classList.remove("reality-active");
+        }
+        if (reduced || realityMounted || !window.RealityView) return;
+        hero.classList.add("reality-active");
+        try {
+          realityMounted = window.RealityView.mount(document.querySelector("#reality-canvas"), { nodePoints, edgeCurves, vehicleColors });
+          if (realityMounted) {
+            document.querySelectorAll("[data-camera]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.camera === "chase")));
+            window.RealityView.setRun(currentRun.timeline);
+            window.RealityView.setPlaying(playing);
+            updateFrame();
+          }
+        } catch (error) {
+          window.RealityView.dispose(); realityMounted = false;
+          console.error("Reality view could not start", error);
+        }
+        if (!realityMounted) hero.classList.remove("reality-active");
+      }
+      document.querySelectorAll("[data-camera]").forEach((button) => button.addEventListener("click", () => {
+        if (!realityMounted) return;
+        window.RealityView.setMode(button.dataset.camera);
+        document.querySelectorAll("[data-camera]").forEach((candidate) => candidate.setAttribute("aria-pressed", String(candidate === button)));
+      }));
+      const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+      motionPreference.addEventListener("change", configureReality);
+      document.addEventListener("DOMContentLoaded", configureReality);
 
       renderResultsTable();
       renderClaims();
