@@ -1,0 +1,22 @@
+{
+ "study": "sensitivity",
+ "variant": "rl_deep",
+ "case": "double_balanced",
+ "algorithm": "rl",
+ "kwargs": {
+  "n_episodes": 500,
+  "hidden_dim": 256,
+  "lr": 0.0005
+ },
+ "seed": 0,
+ "feasible": true,
+ "metrics": {
+  "weighted": 5714.6692512049185,
+  "makespan": 536.7590538364972,
+  "cost": 5177.910197368421,
+  "queue_time": 157.25046928107213,
+  "charging_time": 315.5603159135552,
+  "energy_kwh": 302.3325,
+  "runtime": 248.00745940208435
+ }
+}

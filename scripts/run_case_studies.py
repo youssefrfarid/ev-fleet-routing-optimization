@@ -10,30 +10,26 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 import time
 from pathlib import Path
-from typing import Dict, List
 
 import matplotlib.pyplot as plt
 
 # Make repository root importable when running directly from scripts/
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
 
-from common.case_studies import CaseStudy, get_case_study, list_case_studies
-from common.objectives import (
+from ev_fleet_routing.algorithms.ga.genetic_algorithm import genetic_algorithm
+from ev_fleet_routing.algorithms.pso.particle_swarm import particle_swarm_optimization
+from ev_fleet_routing.algorithms.rl.rl_optimizer import rl_optimization
+from ev_fleet_routing.algorithms.sa.simulated_annealing import simulated_annealing
+from ev_fleet_routing.algorithms.tlbo.teaching_learning_optimization import tlbo
+from ev_fleet_routing.common.case_studies import CaseStudy, get_case_study, list_case_studies
+from ev_fleet_routing.common.objectives import (
     FleetSolution,
     objective_makespan,
     objective_total_cost,
     objective_weighted,
 )
-from algorithms.pso.particle_swarm import particle_swarm_optimization
-from algorithms.sa.simulated_annealing import simulated_annealing
-from algorithms.ga.genetic_algorithm import genetic_algorithm
-from algorithms.rl.rl_optimizer import rl_optimization
-from algorithms.tlbo.teaching_learning_optimization import tlbo
 
 OUTPUT_DIR = PROJECT_ROOT / "outputs" / "results"
 TABLE_PATH = OUTPUT_DIR / "case_studies_table.md"
@@ -41,13 +37,11 @@ PLOT_DIR = PROJECT_ROOT / "outputs" / "plots"
 PLOT_STEM = "case_studies_summary"
 
 
-def _summarize_solution(solution: FleetSolution, runtime: float) -> Dict[str, float]:
+def _summarize_solution(solution: FleetSolution, runtime: float) -> dict[str, float]:
     """Aggregate performance metrics."""
     total_queue = sum(v.get_total_queue_time() for v in solution.vehicle_solutions)
     total_charging = sum(v.get_total_charging_time() for v in solution.vehicle_solutions)
-    total_energy = sum(
-        sum(v.charging_amounts.values()) for v in solution.vehicle_solutions
-    )
+    total_energy = sum(sum(v.charging_amounts.values()) for v in solution.vehicle_solutions)
     return {
         "weighted": float(objective_weighted(solution)),
         "makespan": float(objective_makespan(solution)),
@@ -127,7 +121,7 @@ def _run_rl(params, seed: int, episodes: int, verbose: bool):
     return result.best_solution, runtime
 
 
-def _write_markdown_table(rows: List[Dict[str, str]]) -> None:
+def _write_markdown_table(rows: list[dict[str, str]]) -> None:
     TABLE_PATH.parent.mkdir(parents=True, exist_ok=True)
     header = (
         "| Case | Algorithm | Weighted | Makespan (min) | Cost (EGP) | "
@@ -146,31 +140,27 @@ def _write_markdown_table(rows: List[Dict[str, str]]) -> None:
     print(f"Wrote Markdown summary to {TABLE_PATH}")
 
 
-def _chunk(items: List, size: int) -> List[List]:
+def _chunk(items: list, size: int) -> list[list]:
     """Yield successive chunks from a list."""
     return [items[i : i + size] for i in range(0, len(items), size)]
 
 
-def _plot_case_study_results(results: Dict[str, Dict[str, Dict[str, float]]]) -> None:
+def _plot_case_study_results(results: dict[str, dict[str, dict[str, float]]]) -> None:
     """Create one or more summary plots across all cases and algorithms."""
     if not results:
         print("No results to plot.")
         return
 
     preferred_order = ["SA", "GA", "PSO", "RL"]
-    algos: List[str] = []
+    algos: list[str] = []
     for case_data in results.values():
-        for algo in case_data["metrics"].keys():
+        for algo in case_data["metrics"]:
             if algo not in algos:
                 algos.append(algo)
     if not algos:
         print("No algorithm metrics available to plot.")
         return
-    algos.sort(
-        key=lambda a: preferred_order.index(a)
-        if a in preferred_order
-        else len(preferred_order)
-    )
+    algos.sort(key=lambda a: preferred_order.index(a) if a in preferred_order else len(preferred_order))
 
     metrics = [
         ("weighted", "Weighted Objective", "Score"),
@@ -185,7 +175,7 @@ def _plot_case_study_results(results: Dict[str, Dict[str, Dict[str, float]]]) ->
     PLOT_DIR.mkdir(parents=True, exist_ok=True)
     cases = list(results.keys())
     width = 0.8 / max(len(algos), 1)
-    saved_paths: List[Path] = []
+    saved_paths: list[Path] = []
 
     for part_idx, metric_chunk in enumerate(_chunk(metrics, 4), start=1):
         rows = 2
@@ -197,10 +187,7 @@ def _plot_case_study_results(results: Dict[str, Dict[str, Dict[str, float]]]) ->
             ax = axes[idx]
             x = list(range(len(cases)))
             for i, algo in enumerate(algos):
-                values = [
-                    results[case]["metrics"].get(algo, {}).get(metric_key, float("nan"))
-                    for case in cases
-                ]
+                values = [results[case]["metrics"].get(algo, {}).get(metric_key, float("nan")) for case in cases]
                 offsets = [(xi + (i - (len(algos) - 1) / 2) * width) for xi in x]
                 ax.bar(offsets, values, width=width, label=algo)
             ax.set_title(title)
@@ -229,11 +216,9 @@ def _plot_case_study_results(results: Dict[str, Dict[str, Dict[str, float]]]) ->
         print(f"Saved plot to {path}")
 
 
-
-
 def run_case_studies(
-    cases: List[CaseStudy],
-    algorithms: List[str],
+    cases: list[CaseStudy],
+    algorithms: list[str],
     seed: int,
     sa_iterations: int,
     ga_generations: int,
@@ -246,16 +231,16 @@ def run_case_studies(
     verbose: bool,
 ) -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    results: Dict[str, Dict[str, Dict[str, float]]] = {}
-    table_rows: List[Dict[str, str]] = []
+    results: dict[str, dict[str, dict[str, float]]] = {}
+    table_rows: list[dict[str, str]] = []
 
     for case in cases:
-        print(f"\n{'='*80}")
+        print(f"\n{'=' * 80}")
         print(f"📋 Running Case Study: {case.name}")
-        print(f"{'='*80}\n")
-        
+        print(f"{'=' * 80}\n")
+
         params = case.build_params()
-        case_entry: Dict[str, Dict[str, float]] = {}
+        case_entry: dict[str, dict[str, float]] = {}
         if "sa" in algorithms:
             print(f"🔥 Running SA on {case.name}...")
             solution, runtime = _run_sa(params, seed, sa_iterations, verbose)

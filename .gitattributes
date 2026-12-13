@@ -1,0 +1,4 @@
+# Count the Python code in language stats; generated HTML plots and docs are not source.
+outputs/** linguist-generated
+docs/** linguist-documentation
+*.html linguist-generated

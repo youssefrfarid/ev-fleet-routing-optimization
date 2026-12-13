@@ -10,34 +10,31 @@ Utility script that compares all five optimization algorithms on the Double Fork
 
 Generates comparison tables and figures.
 """
+
 from __future__ import annotations
 
-import sys
 import time
 from pathlib import Path
-from typing import Tuple, Dict
 
 import matplotlib.pyplot as plt
 
 # Allow running via `python scripts/compare_all_algorithms.py`
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.append(str(PROJECT_ROOT))
 
-from algorithms.ga.genetic_algorithm import genetic_algorithm
-from algorithms.sa.simulated_annealing import simulated_annealing
-from algorithms.pso.particle_swarm import particle_swarm_optimization
-from algorithms.tlbo.teaching_learning_optimization import tlbo
-from algorithms.rl.rl_optimizer import rl_optimization
-from common.objectives import (
+from ev_fleet_routing.algorithms.ga.genetic_algorithm import genetic_algorithm
+from ev_fleet_routing.algorithms.pso.particle_swarm import particle_swarm_optimization
+from ev_fleet_routing.algorithms.rl.rl_optimizer import rl_optimization
+from ev_fleet_routing.algorithms.sa.simulated_annealing import simulated_annealing
+from ev_fleet_routing.algorithms.tlbo.teaching_learning_optimization import tlbo
+from ev_fleet_routing.common.objectives import (
     objective_makespan,
     objective_total_cost,
     objective_weighted,
 )
-from common.params import make_double_fork_params
+from ev_fleet_routing.common.params import make_double_fork_params
 
 
-def _compute_metrics(solution) -> Tuple[float, float, float]:
+def _compute_metrics(solution) -> tuple[float, float, float]:
     """Return weighted objective, makespan, and total cost for a solution."""
     weighted = float(objective_weighted(solution))
     makespan = float(objective_makespan(solution))
@@ -46,8 +43,8 @@ def _compute_metrics(solution) -> Tuple[float, float, float]:
 
 
 def _plot_4_algorithm_comparison(
-    metrics: Dict[str, Tuple[float, float, float]],
-    runtimes: Dict[str, float],
+    metrics: dict[str, tuple[float, float, float]],
+    runtimes: dict[str, float],
     output_file: str | Path | None = None,
 ) -> None:
     """Create and optionally save comparison bar charts for all 4 algorithms."""
@@ -67,23 +64,26 @@ def _plot_4_algorithm_comparison(
         ("Runtime (s)", runtime, axes[1, 1], "Seconds"),
     ]
 
-    for (title, values, ax, ylabel), color_list in zip(plots, [colors] * 4):
+    for (title, values, ax, ylabel), _color_list in zip(plots, [colors] * 4, strict=True):
         bars = ax.bar(labels, values, color=colors)
         ax.set_title(title, fontsize=12, weight="bold")
         ax.set_ylabel(ylabel)
         ax.grid(True, axis="y", alpha=0.3)
-        
-        # Add value labels on bars
-        for bar, val in zip(bars, values):
-            height = bar.get_height()
-            ax.annotate(f'{val:.1f}',
-                       xy=(bar.get_x() + bar.get_width() / 2, height),
-                       xytext=(0, 3),
-                       textcoords="offset points",
-                       ha='center', va='bottom', fontsize=9)
 
-    fig.suptitle("Algorithm Comparison: SA vs GA vs PSO vs TLBO vs RL (Double Fork)", 
-                 fontsize=14, weight="bold")
+        # Add value labels on bars
+        for bar, val in zip(bars, values, strict=True):
+            height = bar.get_height()
+            ax.annotate(
+                f"{val:.1f}",
+                xy=(bar.get_x() + bar.get_width() / 2, height),
+                xytext=(0, 3),
+                textcoords="offset points",
+                ha="center",
+                va="bottom",
+                fontsize=9,
+            )
+
+    fig.suptitle("Algorithm Comparison: SA vs GA vs PSO vs TLBO vs RL (Double Fork)", fontsize=14, weight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.95))
 
     if output_file:
@@ -96,19 +96,19 @@ def _plot_4_algorithm_comparison(
 
 
 def _generate_html_dashboard(
-    metrics: Dict[str, Tuple[float, float, float]],
-    runtimes: Dict[str, float],
+    metrics: dict[str, tuple[float, float, float]],
+    runtimes: dict[str, float],
     output_file: str | Path,
 ) -> None:
     """Generate an interactive HTML dashboard comparing all 4 algorithms."""
     labels = list(metrics.keys())
-    
+
     # Find best values for highlighting
     best_weighted_algo = min(metrics.keys(), key=lambda k: metrics[k][0])
     best_makespan_algo = min(metrics.keys(), key=lambda k: metrics[k][1])
     best_cost_algo = min(metrics.keys(), key=lambda k: metrics[k][2])
     fastest_algo = min(runtimes.keys(), key=lambda k: runtimes[k])
-    
+
     html_content = """<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -352,47 +352,47 @@ def _generate_html_dashboard(
         
         <div class="algorithms-grid">
 """
-    
+
     algo_full_names = {
         "SA": "Simulated Annealing",
         "GA": "Genetic Algorithm",
         "PSO": "Particle Swarm Optimization",
         "TLBO": "Teaching-Learning Based Optimization",
-        "RL": "Reinforcement Learning (DQN)"
+        "RL": "Reinforcement Learning (DQN)",
     }
-    
+
     for algo in labels:
         weighted, makespan, cost = metrics[algo]
         runtime = runtimes[algo]
-        
+
         is_best_weighted = algo == best_weighted_algo
         is_best_makespan = algo == best_makespan_algo
         is_best_cost = algo == best_cost_algo
         is_fastest = algo == fastest_algo
-        
+
         html_content += f"""
             <div class="algo-card {algo.lower()}">
                 <div class="algo-name">{algo}</div>
                 <div class="algo-full-name">{algo_full_names[algo]}</div>
                 <div class="metric">
                     <span class="metric-label">Weighted Objective</span>
-                    <span class="metric-value {'best' if is_best_weighted else ''}">{weighted:.2f}</span>
+                    <span class="metric-value {"best" if is_best_weighted else ""}">{weighted:.2f}</span>
                 </div>
                 <div class="metric">
                     <span class="metric-label">Makespan</span>
-                    <span class="metric-value {'best' if is_best_makespan else ''}">{makespan:.1f} min</span>
+                    <span class="metric-value {"best" if is_best_makespan else ""}">{makespan:.1f} min</span>
                 </div>
                 <div class="metric">
                     <span class="metric-label">Total Cost</span>
-                    <span class="metric-value {'best' if is_best_cost else ''}">{cost:.2f} EGP</span>
+                    <span class="metric-value {"best" if is_best_cost else ""}">{cost:.2f} EGP</span>
                 </div>
                 <div class="metric">
                     <span class="metric-label">Runtime</span>
-                    <span class="metric-value {'best' if is_fastest else ''}">{runtime:.2f}s</span>
+                    <span class="metric-value {"best" if is_fastest else ""}">{runtime:.2f}s</span>
                 </div>
             </div>
 """
-    
+
     html_content += """
         </div>
         
@@ -410,17 +410,17 @@ def _generate_html_dashboard(
                 </thead>
                 <tbody>
 """
-    
+
     for algo in labels:
         weighted, makespan, cost = metrics[algo]
         runtime = runtimes[algo]
-        
+
         winner_badges = ""
         if algo == best_weighted_algo:
             winner_badges += '<span class="winner-badge">Best Score</span>'
         if algo == fastest_algo and algo != best_weighted_algo:
             winner_badges += '<span class="winner-badge">Fastest</span>'
-        
+
         html_content += f"""
                     <tr>
                         <td><strong>{algo}</strong>{winner_badges}</td>
@@ -430,12 +430,12 @@ def _generate_html_dashboard(
                         <td>{runtime:.2f}</td>
                     </tr>
 """
-    
+
     # Calculate bar heights (normalize to max 250px)
     weighted_values = [metrics[a][0] for a in labels]
     max_weighted = max(weighted_values)
     bar_heights = [int((v / max_weighted) * 250) for v in weighted_values]
-    
+
     html_content += """
                 </tbody>
             </table>
@@ -445,8 +445,8 @@ def _generate_html_dashboard(
             <h2>📈 Weighted Objective Comparison</h2>
             <div class="bar-chart">
 """
-    
-    for algo, height, value in zip(labels, bar_heights, weighted_values):
+
+    for algo, height, value in zip(labels, bar_heights, weighted_values, strict=True):
         html_content += f"""
                 <div class="bar-group">
                     <div class="bar {algo.lower()}" style="height: {height}px;">
@@ -455,7 +455,7 @@ def _generate_html_dashboard(
                     <div class="bar-label">{algo}</div>
                 </div>
 """
-    
+
     html_content += """
             </div>
         </div>
@@ -463,7 +463,7 @@ def _generate_html_dashboard(
 </body>
 </html>
 """
-    
+
     output_path = Path(output_file)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(html_content)
@@ -495,7 +495,7 @@ def compare_all_algorithms(
         print("(Extended run mode: higher iteration counts for better solutions)")
     print("=" * 80)
     params = make_double_fork_params()
-    
+
     outputs_dir = PROJECT_ROOT / "outputs" / "plots"
 
     # Run SA (extended: more iterations)
@@ -553,26 +553,27 @@ def compare_all_algorithms(
 
     # Generate individual dashboards
     if generate_individual_dashboards:
-        from common.visualization import generate_dashboard
+        from ev_fleet_routing.common.visualization import generate_dashboard
+
         print("\n📊 Generating individual solution dashboards…")
-        
+
         sa_dashboard = str(outputs_dir / "sa_solution_dashboard.html")
         ga_dashboard = str(outputs_dir / "ga_solution_dashboard.html")
         pso_dashboard = str(outputs_dir / "pso_solution_dashboard.html")
         tlbo_dashboard = str(outputs_dir / "tlbo_solution_dashboard.html")
-        
+
         generate_dashboard(sa_result.best_solution, params, sa_dashboard, "Simulated Annealing")
         print(f"   ✅ SA dashboard: {sa_dashboard}")
-        
+
         generate_dashboard(ga_result.best_solution, params, ga_dashboard, "Genetic Algorithm")
         print(f"   ✅ GA dashboard: {ga_dashboard}")
-        
+
         generate_dashboard(pso_result.best_solution, params, pso_dashboard, "Particle Swarm Optimization")
         print(f"   ✅ PSO dashboard: {pso_dashboard}")
-        
+
         generate_dashboard(tlbo_result.best_solution, params, tlbo_dashboard, "TLBO")
         print(f"   ✅ TLBO dashboard: {tlbo_dashboard}")
-        
+
         rl_dashboard = str(outputs_dir / "rl_solution_dashboard.html")
         generate_dashboard(rl_result.best_solution, params, rl_dashboard, "Reinforcement Learning")
         print(f"   ✅ RL dashboard: {rl_dashboard}")
@@ -583,7 +584,7 @@ def compare_all_algorithms(
     pso_metrics = _compute_metrics(pso_result.best_solution)
     tlbo_metrics = _compute_metrics(tlbo_result.best_solution)
     rl_metrics = _compute_metrics(rl_result.best_solution)
-    
+
     metric_map = {
         "SA": sa_metrics,
         "GA": ga_metrics,
@@ -601,12 +602,12 @@ def compare_all_algorithms(
     print("-" * len(header))
     print(header)
     print("-" * len(header))
-    
+
     for algo in ["SA", "GA", "PSO", "TLBO", "RL"]:
         m = metric_map[algo]
         r = runtimes[algo]
         print(f"{algo:<6} | {m[0]:>12.3f} | {m[1]:>15.2f} | {m[2]:>12.2f} | {r:>12.2f}")
-    
+
     print("-" * len(header))
 
     if verbose:
@@ -615,7 +616,7 @@ def compare_all_algorithms(
         fastest_algo = min(runtimes.keys(), key=lambda k: runtimes[k])
         print(f"   • Best weighted score: {best_algo} ({metric_map[best_algo][0]:.3f})")
         print(f"   • Fastest algorithm: {fastest_algo} ({runtimes[fastest_algo]:.2f}s)")
-        
+
         # Check feasibility
         print("\n🔍 Feasibility Check:")
         print(f"   • SA feasible: {sa_result.best_solution.is_feasible()}")
@@ -627,7 +628,7 @@ def compare_all_algorithms(
     # Save outputs
     if save_plot:
         _plot_4_algorithm_comparison(metric_map, runtimes, output_file=save_plot)
-    
+
     if save_html:
         _generate_html_dashboard(metric_map, runtimes, output_file=save_html)
 
@@ -642,7 +643,7 @@ def compare_all_algorithms(
 
 if __name__ == "__main__":
     outputs_dir = PROJECT_ROOT / "outputs" / "plots"
-    
+
     compare_all_algorithms(
         seed=42,
         save_plot=outputs_dir / "all_algorithms_comparison.png",
@@ -650,4 +651,3 @@ if __name__ == "__main__":
         generate_individual_dashboards=True,
         extended_run=True,
     )
-

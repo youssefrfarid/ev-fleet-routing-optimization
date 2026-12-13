@@ -1,0 +1,21 @@
+{
+ "study": "sensitivity",
+ "variant": "tlbo_small",
+ "case": "double_balanced",
+ "algorithm": "tlbo",
+ "kwargs": {
+  "num_iterations": 80,
+  "pop_size": 30
+ },
+ "seed": 2,
+ "feasible": true,
+ "metrics": {
+  "weighted": 2281.9016547325878,
+  "makespan": 504.93192982046486,
+  "cost": 1776.969724912123,
+  "queue_time": 28.310348203108703,
+  "charging_time": 88.03040232999311,
+  "energy_kwh": 98.56860575652024,
+  "runtime": 146.2095980644226
+ }
+}

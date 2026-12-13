@@ -68,7 +68,7 @@ Fail fast with clear error messages rather than cryptic failures during optimiza
 
 1. **Edge node validation**:
 ```python
-for (u, v) in all_edges:
+for u, v in all_edges:
     if u not in node_set or v not in node_set:
         raise ValueError(f"Edge ({u},{v}) references unknown nodes.")
 ```
@@ -83,7 +83,8 @@ if set(self.edges_time_min) != set(self.edges_energy_kwh):
 3. **Station completeness**:
 ```python
 for s in (*self.upper_stations, *self.lower_stations):
-    if s not in self.station_plugs: ...
+    if s not in self.station_plugs:
+        ...
 ```
 **Why**: Every station must have plugs, price, and power limit defined
 
@@ -128,8 +129,8 @@ Reflects realistic driving conditions:
 
 ```python
 ee = {
-    ("A", "J"): 4.5,     # 0.30 kWh/min
-    ("S3", "M"): 5.6,    # 0.40 kWh/min (hilly)
+    ("A", "J"): 4.5,  # 0.30 kWh/min
+    ("S3", "M"): 5.6,  # 0.40 kWh/min (hilly)
 }
 ```
 **Why different energy rates?**  
@@ -149,7 +150,7 @@ Creates realistic trade-offs:
 - **S3**: Balanced (standard option)
 
 ```python
-battery_kwh=[40.0, 55.0, 62.0, 75.0, 80.0]
+battery_kwh = [40.0, 55.0, 62.0, 75.0, 80.0]
 ```
 **Why these capacities?**  
 Represents real EV market segments:  
@@ -160,7 +161,7 @@ Represents real EV market segments:
 - 80 kWh: Large SUV (Audi e-tron)
 
 ```python
-soc0=[0.70, 0.55, 0.45, 0.60, 0.50]
+soc0 = [0.70, 0.55, 0.45, 0.60, 0.50]
 ```
 **Why different starting SOCs?**  
 Creates varied charging needs - some vehicles need more charging than others, making optimization non-trivial.
@@ -283,7 +284,7 @@ Automatic graph layout algorithms don't understand the fork structure. Manual po
 **Color coding**:
 ```python
 if node in stations:
-    color = 'lightgreen' if node in params.upper_stations else 'lightcoral'
+    color = "lightgreen" if node in params.upper_stations else "lightcoral"
 ```
 **Why**: Instantly identify which branch a station belongs to.
 
@@ -293,7 +294,7 @@ if node in stations:
 
 ```python
 soc_range = np.linspace(0, 1, 200)
-base_power = [params.charge_power_kw_fn(soc, 'dummy') for soc in soc_range]
+base_power = [params.charge_power_kw_fn(soc, "dummy") for soc in soc_range]
 ```
 
 **Why 200 points?**  
@@ -312,7 +313,7 @@ Shows how station limits affect actual charging power:
 ### Bottleneck Highlighting (Lines 40-56)
 
 ```python
-colors = ['red' if i == bottleneck_idx else 'steelblue' for i in range(len(completion_times))]
+colors = ["red" if i == bottleneck_idx else "steelblue" for i in range(len(completion_times))]
 ```
 
 **Why highlight bottleneck?**  
@@ -330,8 +331,8 @@ if i == bottleneck_idx:
 ### Stacked Bar Charts (Lines 170-194)
 
 ```python
-bars1 = ax8.bar(vehicle_ids_time, travel_times, label='Travel Time', color='skyblue')
-bars2 = ax8.bar(vehicle_ids_time, charging_times, bottom=travel_times, label='Charging Time', color='orange')
+bars1 = ax8.bar(vehicle_ids_time, travel_times, label="Travel Time", color="skyblue")
+bars2 = ax8.bar(vehicle_ids_time, charging_times, bottom=travel_times, label="Charging Time", color="orange")
 ```
 
 **Why stacked?**  

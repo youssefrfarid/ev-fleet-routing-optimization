@@ -10,39 +10,31 @@ An interactive dashboard for running and comparing optimization algorithms:
 Run with: streamlit run app.py
 """
 
-import sys
-import time
 import json
+import time
 from pathlib import Path
 
-import streamlit as st
-import streamlit.components.v1 as components
 import pandas as pd
 import plotly.graph_objects as go
+import streamlit as st
+import streamlit.components.v1 as components
 from plotly.subplots import make_subplots
 
 # Add project root to path
 PROJECT_ROOT = Path(__file__).resolve().parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
 
-from common.params import make_double_fork_params
-from common.objectives import objective_weighted, objective_makespan, objective_total_cost
-
+from ev_fleet_routing.common.objectives import objective_makespan, objective_total_cost, objective_weighted
+from ev_fleet_routing.common.params import make_double_fork_params
 
 # ============================================================================
 # Page Configuration
 # ============================================================================
 
-st.set_page_config(
-    page_title="EV Fleet Optimizer",
-    page_icon="🚗",
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
+st.set_page_config(page_title="EV Fleet Optimizer", page_icon="🚗", layout="wide", initial_sidebar_state="expanded")
 
 # Custom CSS for dark theme enhancements
-st.markdown("""
+st.markdown(
+    """
 <style>
     .main-header {
         font-size: 2.5rem;
@@ -81,28 +73,31 @@ st.markdown("""
         background: linear-gradient(90deg, #3498db, #2ecc71);
     }
 </style>
-""", unsafe_allow_html=True)
+""",
+    unsafe_allow_html=True,
+)
 
 
 # ============================================================================
 # Algorithm Runners
 # ============================================================================
 
+
 @st.cache_resource
 def get_algorithms():
     """Lazy load algorithm modules."""
-    from algorithms.sa.simulated_annealing import simulated_annealing
-    from algorithms.ga.genetic_algorithm import genetic_algorithm
-    from algorithms.pso.particle_swarm import particle_swarm_optimization
-    from algorithms.tlbo.teaching_learning_optimization import tlbo
-    from algorithms.rl.rl_optimizer import rl_optimization
-    
+    from ev_fleet_routing.algorithms.ga.genetic_algorithm import genetic_algorithm
+    from ev_fleet_routing.algorithms.pso.particle_swarm import particle_swarm_optimization
+    from ev_fleet_routing.algorithms.rl.rl_optimizer import rl_optimization
+    from ev_fleet_routing.algorithms.sa.simulated_annealing import simulated_annealing
+    from ev_fleet_routing.algorithms.tlbo.teaching_learning_optimization import tlbo
+
     return {
         "SA": simulated_annealing,
         "GA": genetic_algorithm,
         "PSO": particle_swarm_optimization,
         "TLBO": tlbo,
-        "RL": rl_optimization
+        "RL": rl_optimization,
     }
 
 
@@ -110,9 +105,9 @@ def run_algorithm(algo_name: str, params, settings: dict, progress_callback=None
     """Run a single algorithm with given settings."""
     algorithms = get_algorithms()
     algo_fn = algorithms[algo_name]
-    
+
     start_time = time.time()
-    
+
     if algo_name == "SA":
         result = algo_fn(
             params,
@@ -123,10 +118,10 @@ def run_algorithm(algo_name: str, params, settings: dict, progress_callback=None
             cooling_rate=settings.get("sa_cooling_rate", 0.92),
             iterations_per_temp=settings.get("sa_iter_per_temp", 30),
             verbose=False,
-            show_plots=False
+            show_plots=False,
         )
         best_solution = result.best_solution
-        
+
     elif algo_name == "GA":
         result = algo_fn(
             params,
@@ -138,10 +133,10 @@ def run_algorithm(algo_name: str, params, settings: dict, progress_callback=None
             mutation_rate=settings.get("ga_mutation_rate", 0.15),
             crossover_rate=settings.get("ga_crossover_rate", 0.8),
             verbose=False,
-            show_plots=False
+            show_plots=False,
         )
         best_solution = result.best_solution
-        
+
     elif algo_name == "PSO":
         result = algo_fn(
             params,
@@ -152,10 +147,10 @@ def run_algorithm(algo_name: str, params, settings: dict, progress_callback=None
             c1=settings.get("pso_c1", 1.7),
             c2=settings.get("pso_c2", 1.7),
             verbose=False,
-            show_plots=False
+            show_plots=False,
         )
         best_solution = result.best_solution
-        
+
     elif algo_name == "TLBO":
         result = algo_fn(
             params,
@@ -163,10 +158,10 @@ def run_algorithm(algo_name: str, params, settings: dict, progress_callback=None
             pop_size=settings["tlbo_population"],
             num_iterations=settings["tlbo_iterations"],
             verbose=False,
-            show_plots=False
+            show_plots=False,
         )
         best_solution = result.best_solution
-    
+
     elif algo_name == "RL":
         result = algo_fn(
             params,
@@ -174,18 +169,18 @@ def run_algorithm(algo_name: str, params, settings: dict, progress_callback=None
             n_episodes=settings.get("rl_episodes", 500),  # Increased from 200
             hidden_dim=settings.get("rl_hidden_dim", 128),
             lr=settings.get("rl_lr", 0.001),
-            verbose=False
+            verbose=False,
         )
         best_solution = result.best_solution
-    
+
     runtime = time.time() - start_time
-    
+
     # Compute metrics
     weighted = float(objective_weighted(best_solution))
     makespan = float(objective_makespan(best_solution))
     total_cost = float(objective_total_cost(best_solution))
     feasible = best_solution.is_feasible()
-    
+
     return {
         "algorithm": algo_name,
         "weighted": weighted,
@@ -193,7 +188,7 @@ def run_algorithm(algo_name: str, params, settings: dict, progress_callback=None
         "cost": total_cost,
         "runtime": runtime,
         "feasible": feasible,
-        "solution": best_solution
+        "solution": best_solution,
     }
 
 
@@ -201,26 +196,25 @@ def run_algorithm(algo_name: str, params, settings: dict, progress_callback=None
 # Visualization Functions
 # ============================================================================
 
+
 def create_comparison_chart(results_df):
     """Create interactive comparison bar chart."""
     colors = {"SA": "#e74c3c", "GA": "#3498db", "PSO": "#2ecc71", "TLBO": "#9b59b6", "RL": "#f39c12"}
-    
+
     fig = make_subplots(
-        rows=2, cols=2,
+        rows=2,
+        cols=2,
         subplot_titles=("Weighted Objective ↓", "Makespan (min)", "Total Cost (EGP)", "Runtime (s)"),
         vertical_spacing=0.15,
-        horizontal_spacing=0.1
+        horizontal_spacing=0.1,
     )
-    
-    for i, (metric, title) in enumerate([
-        ("weighted", "Weighted"),
-        ("makespan", "Makespan"),
-        ("cost", "Cost"),
-        ("runtime", "Runtime")
-    ]):
+
+    for i, (metric, _title) in enumerate(
+        [("weighted", "Weighted"), ("makespan", "Makespan"), ("cost", "Cost"), ("runtime", "Runtime")]
+    ):
         row = i // 2 + 1
         col = i % 2 + 1
-        
+
         fig.add_trace(
             go.Bar(
                 x=results_df["algorithm"],
@@ -228,117 +222,124 @@ def create_comparison_chart(results_df):
                 marker_color=[colors[algo] for algo in results_df["algorithm"]],
                 text=results_df[metric].round(2),
                 textposition="outside",
-                showlegend=False
+                showlegend=False,
             ),
-            row=row, col=col
+            row=row,
+            col=col,
         )
-    
+
     fig.update_layout(
         height=600,
         title_text="Algorithm Comparison",
         title_x=0.5,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="white")
+        font={"color": "white"},
     )
-    
+
     fig.update_xaxes(showgrid=False)
     fig.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.1)")
-    
+
     return fig
 
 
 def create_convergence_chart(history_data):
     """Create convergence line chart."""
     fig = go.Figure()
-    
+
     colors = {"SA": "#e74c3c", "GA": "#3498db", "PSO": "#2ecc71", "TLBO": "#9b59b6", "RL": "#f39c12"}
-    
+
     for algo, history in history_data.items():
         if history:
             iterations = [h[0] for h in history]
             best_values = [h[1] for h in history]
-            
-            fig.add_trace(go.Scatter(
-                x=iterations,
-                y=best_values,
-                mode="lines",
-                name=algo,
-                line=dict(color=colors.get(algo, "#ffffff"), width=2)
-            ))
-    
+
+            fig.add_trace(
+                go.Scatter(
+                    x=iterations,
+                    y=best_values,
+                    mode="lines",
+                    name=algo,
+                    line={"color": colors.get(algo, "#ffffff"), "width": 2},
+                )
+            )
+
     fig.update_layout(
         title="Convergence Comparison",
         xaxis_title="Iteration",
         yaxis_title="Best Fitness",
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="white"),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-        height=400
+        font={"color": "white"},
+        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "right", "x": 1},
+        height=400,
     )
-    
+
     fig.update_xaxes(showgrid=True, gridcolor="rgba(255,255,255,0.1)")
     fig.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.1)")
-    
+
     return fig
 
 
 def create_timeline_chart(results):
     """Create Gantt-style timeline chart showing vehicle activities."""
     fig = go.Figure()
-    
+
     colors = {"SA": "#e74c3c", "GA": "#3498db", "PSO": "#2ecc71", "TLBO": "#9b59b6", "RL": "#f39c12"}
-    
+
     for result in results:
         algo = result["algorithm"]
         solution = result["solution"]
         color = colors.get(algo, "#ffffff")
-        
+
         for vs in solution.vehicle_solutions:
             # Create timeline bars for each vehicle
             route = vs.route
-            
+
             for i, node in enumerate(route[:-1]):
                 next_node = route[i + 1]
-                
+
                 # Travel segment
                 start = vs.departure_times.get(node, 0)
                 end = vs.arrival_times.get(next_node, start)
-                
+
                 if end > start:
-                    fig.add_trace(go.Bar(
-                        x=[end - start],
-                        y=[f"{algo} - V{vs.vehicle_id}"],
-                        orientation="h",
-                        base=start,
-                        marker_color=color,
-                        marker_line_color="white",
-                        marker_line_width=1,
-                        name=f"{node}→{next_node}",
-                        showlegend=False,
-                        hovertemplate=f"🚗 {node}→{next_node}<br>Travel: {start:.1f}-{end:.1f} min<extra></extra>"
-                    ))
-                
+                    fig.add_trace(
+                        go.Bar(
+                            x=[end - start],
+                            y=[f"{algo} - V{vs.vehicle_id}"],
+                            orientation="h",
+                            base=start,
+                            marker_color=color,
+                            marker_line_color="white",
+                            marker_line_width=1,
+                            name=f"{node}→{next_node}",
+                            showlegend=False,
+                            hovertemplate=f"🚗 {node}→{next_node}<br>Travel: {start:.1f}-{end:.1f} min<extra></extra>",
+                        )
+                    )
+
                 # Charging segment (if charging at next node)
                 if next_node in vs.charging_amounts:
                     charge_start = vs.arrival_times.get(next_node, 0)
                     charge_end = vs.departure_times.get(next_node, charge_start)
                     charge_amt = vs.charging_amounts.get(next_node, 0)
-                    
+
                     if charge_end > charge_start:
-                        fig.add_trace(go.Bar(
-                            x=[charge_end - charge_start],
-                            y=[f"{algo} - V{vs.vehicle_id}"],
-                            orientation="h",
-                            base=charge_start,
-                            marker_color="#f39c12",  # Orange for charging
-                            marker_pattern_shape="/",
-                            name=f"Charging at {next_node}",
-                            showlegend=False,
-                            hovertemplate=f"⚡ Charging at {next_node}<br>{charge_amt:.1f} kWh<br>{charge_start:.1f}-{charge_end:.1f} min<extra></extra>"
-                        ))
-    
+                        fig.add_trace(
+                            go.Bar(
+                                x=[charge_end - charge_start],
+                                y=[f"{algo} - V{vs.vehicle_id}"],
+                                orientation="h",
+                                base=charge_start,
+                                marker_color="#f39c12",  # Orange for charging
+                                marker_pattern_shape="/",
+                                name=f"Charging at {next_node}",
+                                showlegend=False,
+                                hovertemplate=f"⚡ Charging at {next_node}<br>{charge_amt:.1f} kWh<br>{charge_start:.1f}-{charge_end:.1f} min<extra></extra>",
+                            )
+                        )
+
     fig.update_layout(
         title="📅 Vehicle Timeline (Travel & Charging)",
         barmode="overlay",
@@ -347,124 +348,139 @@ def create_timeline_chart(results):
         height=max(300, len(results) * 150),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="white"),
-        showlegend=False
+        font={"color": "white"},
+        showlegend=False,
     )
-    
+
     fig.update_xaxes(showgrid=True, gridcolor="rgba(255,255,255,0.1)")
     fig.update_yaxes(showgrid=False)
-    
+
     # Add legend annotations
     fig.add_annotation(
-        x=0.02, y=1.08, xref="paper", yref="paper",
+        x=0.02,
+        y=1.08,
+        xref="paper",
+        yref="paper",
         text="🚗 Travel | ⚡ Charging",
         showarrow=False,
-        font=dict(size=12, color="#8892b0")
+        font={"size": 12, "color": "#8892b0"},
     )
-    
+
     return fig
 
 
 def create_soc_chart(solution, algo_name, params):
     """Create SOC over time chart for a solution."""
     fig = go.Figure()
-    
+
     vehicle_colors = ["#FF6B6B", "#4ECDC4", "#45B7D1", "#FFA07A", "#98D8C8"]
-    
+
     for i, vs in enumerate(solution.vehicle_solutions):
         times = []
         soc_values = []
         labels = []
-        
+
         battery_kwh = params.battery_kwh[vs.vehicle_id]
-        
+
         for node in vs.route:
             arrival_soc = vs.soc_at_nodes.get(node, 0) * 100
             arrival_time = vs.arrival_times.get(node, 0)
-            
+
             times.append(arrival_time)
             soc_values.append(arrival_soc)
             labels.append(f"Arrive {node}")
-            
+
             # If charging at this node
             if node in vs.charging_amounts:
                 charge_amt = vs.charging_amounts.get(node, 0)
                 soc_after = arrival_soc + (charge_amt / battery_kwh) * 100
                 depart_time = vs.departure_times.get(node, arrival_time)
-                
+
                 times.append(depart_time)
                 soc_values.append(soc_after)
                 labels.append(f"Depart {node} (charged)")
-        
-        fig.add_trace(go.Scatter(
-            x=times,
-            y=soc_values,
-            mode="lines+markers",
-            name=f"Vehicle {vs.vehicle_id}",
-            line=dict(color=vehicle_colors[i % len(vehicle_colors)], width=2),
-            marker=dict(size=8),
-            hovertemplate="%{text}<br>SOC: %{y:.1f}%<br>Time: %{x:.1f} min<extra></extra>",
-            text=labels
-        ))
-    
+
+        fig.add_trace(
+            go.Scatter(
+                x=times,
+                y=soc_values,
+                mode="lines+markers",
+                name=f"Vehicle {vs.vehicle_id}",
+                line={"color": vehicle_colors[i % len(vehicle_colors)], "width": 2},
+                marker={"size": 8},
+                hovertemplate="%{text}<br>SOC: %{y:.1f}%<br>Time: %{x:.1f} min<extra></extra>",
+                text=labels,
+            )
+        )
+
     # Add 10% minimum SOC line
-    fig.add_hline(y=10, line_dash="dash", line_color="red", 
-                  annotation_text="Min SOC (10%)", annotation_position="right")
-    
+    fig.add_hline(
+        y=10, line_dash="dash", line_color="red", annotation_text="Min SOC (10%)", annotation_position="right"
+    )
+
     fig.update_layout(
         title=f"🔋 State of Charge - {algo_name}",
         xaxis_title="Time (minutes)",
         yaxis_title="SOC (%)",
-        yaxis=dict(range=[0, 105]),
+        yaxis={"range": [0, 105]},
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="white"),
+        font={"color": "white"},
         height=400,
-        legend=dict(orientation="h", yanchor="bottom", y=1.02)
+        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02},
     )
-    
+
     fig.update_xaxes(showgrid=True, gridcolor="rgba(255,255,255,0.1)")
     fig.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.1)")
-    
+
     return fig
 
 
 def create_network_diagram(solution, params):
     """Create an interactive network diagram with vehicle routes."""
-    
+
     # Network positions for double fork
     positions = {
-        'A': (0, 2), 'J1': (1, 2),
-        'S1': (2, 3), 'S2': (3, 3), 'S3': (2.5, 1),
-        'M1': (4, 2), 'J2': (5, 2),
-        'S4': (6, 3), 'S5': (7, 3), 'S6': (6.5, 1),
-        'M2': (8, 2), 'B': (9, 2)
+        "A": (0, 2),
+        "J1": (1, 2),
+        "S1": (2, 3),
+        "S2": (3, 3),
+        "S3": (2.5, 1),
+        "M1": (4, 2),
+        "J2": (5, 2),
+        "S4": (6, 3),
+        "S5": (7, 3),
+        "S6": (6.5, 1),
+        "M2": (8, 2),
+        "B": (9, 2),
     }
-    
+
     stations = list(params.station_plugs.keys())
-    
+
     fig = go.Figure()
-    
+
     # Draw edges first (as lines)
     edges = list(params.edges_time_min.keys())
     for edge in edges:
         if edge[0] in positions and edge[1] in positions:
             x0, y0 = positions[edge[0]]
             x1, y1 = positions[edge[1]]
-            
-            fig.add_trace(go.Scatter(
-                x=[x0, x1],
-                y=[y0, y1],
-                mode="lines",
-                line=dict(color="rgba(150,150,150,0.5)", width=3),
-                showlegend=False,
-                hoverinfo="skip"
-            ))
-    
+
+            fig.add_trace(
+                go.Scatter(
+                    x=[x0, x1],
+                    y=[y0, y1],
+                    mode="lines",
+                    line={"color": "rgba(150,150,150,0.5)", "width": 3},
+                    showlegend=False,
+                    hoverinfo="skip",
+                )
+            )
+
     # Draw nodes
     for node, (x, y) in positions.items():
         is_station = node in stations
-        
+
         # Node style
         if is_station:
             color = "#f39c12"
@@ -481,138 +497,147 @@ def create_network_diagram(solution, params):
             symbol = "circle"
             size = 20
             text = node
-        
-        fig.add_trace(go.Scatter(
-            x=[x],
-            y=[y],
-            mode="markers+text",
-            marker=dict(size=size, color=color, symbol=symbol, line=dict(width=2, color="white")),
-            text=[text],
-            textposition="top center",
-            showlegend=False,
-            hovertemplate=f"<b>{node}</b><br>" + 
-                         (f"Station: {params.station_plugs.get(node, 0)} plugs<br>"
-                          f"Price: {params.station_price.get(node, 0)} EGP/kWh<extra></extra>" if is_station else "<extra></extra>")
-        ))
-    
+
+        fig.add_trace(
+            go.Scatter(
+                x=[x],
+                y=[y],
+                mode="markers+text",
+                marker={"size": size, "color": color, "symbol": symbol, "line": {"width": 2, "color": "white"}},
+                text=[text],
+                textposition="top center",
+                showlegend=False,
+                hovertemplate=f"<b>{node}</b><br>"
+                + (
+                    f"Station: {params.station_plugs.get(node, 0)} plugs<br>"
+                    f"Price: {params.station_price.get(node, 0)} EGP/kWh<extra></extra>"
+                    if is_station
+                    else "<extra></extra>"
+                ),
+            )
+        )
+
     # Draw vehicle routes
     vehicle_colors = ["#FF6B6B", "#4ECDC4", "#45B7D1", "#FFA07A", "#98D8C8"]
-    
+
     for i, vs in enumerate(solution.vehicle_solutions):
         route = vs.route
         color = vehicle_colors[i % len(vehicle_colors)]
-        
+
         # Create route line slightly offset
         offset = (i - 2) * 0.08
         route_x = [positions[node][0] for node in route if node in positions]
         route_y = [positions[node][1] + offset for node in route if node in positions]
-        
-        fig.add_trace(go.Scatter(
-            x=route_x,
-            y=route_y,
-            mode="lines",
-            line=dict(color=color, width=3, dash="dot"),
-            name=f"🚗 Vehicle {vs.vehicle_id}",
-            hovertemplate=f"Vehicle {vs.vehicle_id}<br>Route: {' → '.join(route)}<extra></extra>"
-        ))
-    
+
+        fig.add_trace(
+            go.Scatter(
+                x=route_x,
+                y=route_y,
+                mode="lines",
+                line={"color": color, "width": 3, "dash": "dot"},
+                name=f"🚗 Vehicle {vs.vehicle_id}",
+                hovertemplate=f"Vehicle {vs.vehicle_id}<br>Route: {' → '.join(route)}<extra></extra>",
+            )
+        )
+
     fig.update_layout(
         title="🗺️ Network Map & Vehicle Routes",
         showlegend=True,
-        legend=dict(orientation="h", yanchor="bottom", y=-0.15),
+        legend={"orientation": "h", "yanchor": "bottom", "y": -0.15},
         height=450,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="white"),
-        xaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
-        yaxis=dict(showgrid=False, zeroline=False, showticklabels=False, scaleanchor="x")
+        font={"color": "white"},
+        xaxis={"showgrid": False, "zeroline": False, "showticklabels": False},
+        yaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "scaleanchor": "x"},
     )
-    
+
     return fig
 
 
 def display_solution_details(solution, algo_name, params):
     """Display detailed solution information."""
     st.markdown(f"### 🚗 {algo_name} Solution Details")
-    
+
     for i, vs in enumerate(solution.vehicle_solutions):
-        with st.expander(f"🚙 Vehicle {i+1} (ID: {vs.vehicle_id})", expanded=i==0):
+        with st.expander(f"🚙 Vehicle {i + 1} (ID: {vs.vehicle_id})", expanded=i == 0):
             col1, col2, col3 = st.columns(3)
-            
+
             with col1:
                 st.markdown("**📍 Route:**")
                 st.code(" → ".join(vs.route))
-            
+
             with col2:
                 st.markdown("**⚡ Charging:**")
                 if vs.charging_amounts:
                     for station, amount in vs.charging_amounts.items():
-                        price = params.station_price.get(station, 0)
-                        cost = amount * price
+                        cost = params.charging_cost(station, amount)
                         st.write(f"  • {station}: {amount:.1f} kWh ({cost:.1f} EGP)")
                 else:
                     st.write("  • No charging")
-            
+
             with col3:
                 st.markdown("**⏱️ Timing:**")
                 completion = vs.get_completion_time()
                 charging_time = vs.get_total_charging_time()
                 st.write(f"  • Completion: **{completion:.1f}** min")
                 st.write(f"  • Charging: {charging_time:.1f} min")
-            
+
             # SOC progression
             st.markdown("**🔋 SOC at Key Nodes:**")
-            soc_df = pd.DataFrame([
-                {"Node": node, "SOC (%)": f"{soc*100:.0f}%", "Time (min)": f"{vs.arrival_times.get(node, 0):.1f}"}
-                for node, soc in vs.soc_at_nodes.items()
-            ])
+            soc_df = pd.DataFrame(
+                [
+                    {"Node": node, "SOC (%)": f"{soc * 100:.0f}%", "Time (min)": f"{vs.arrival_times.get(node, 0):.1f}"}
+                    for node, soc in vs.soc_at_nodes.items()
+                ]
+            )
             st.dataframe(soc_df, hide_index=True, use_container_width=True)
 
 
 def create_simulation_html(solution, params, algo_name):
     """Generate premium HTML simulation with realistic cars, roads, and charging stations."""
-    
+
     # Extract vehicle data
     vehicles_data = []
     for vs in solution.vehicle_solutions:
         vehicle = {
-            'id': vs.vehicle_id,
-            'route': vs.route,
-            'route_text': ' → '.join(vs.route),
-            'completion_time': vs.get_completion_time(),
-            'charging_stations': vs.charging_stations,
-            'charging_amounts': vs.charging_amounts,
-            'arrival_times': vs.arrival_times,
-            'departure_times': vs.departure_times,
+            "id": vs.vehicle_id,
+            "route": vs.route,
+            "route_text": " → ".join(vs.route),
+            "completion_time": vs.get_completion_time(),
+            "charging_stations": vs.charging_stations,
+            "charging_amounts": vs.charging_amounts,
+            "arrival_times": vs.arrival_times,
+            "departure_times": vs.departure_times,
         }
         vehicles_data.append(vehicle)
-    
+
     # Network positions for double fork - spread out more
     network_pos = {
-        'A': {'x': 60, 'y': 220},
-        'J1': {'x': 160, 'y': 220},
-        'S1': {'x': 280, 'y': 90},
-        'S2': {'x': 400, 'y': 90},
-        'S3': {'x': 340, 'y': 350},
-        'M1': {'x': 520, 'y': 220},
-        'J2': {'x': 620, 'y': 220},
-        'S4': {'x': 740, 'y': 90},
-        'S5': {'x': 860, 'y': 90},
-        'S6': {'x': 800, 'y': 350},
-        'M2': {'x': 980, 'y': 220},
-        'B': {'x': 1100, 'y': 220}
+        "A": {"x": 60, "y": 220},
+        "J1": {"x": 160, "y": 220},
+        "S1": {"x": 280, "y": 90},
+        "S2": {"x": 400, "y": 90},
+        "S3": {"x": 340, "y": 350},
+        "M1": {"x": 520, "y": 220},
+        "J2": {"x": 620, "y": 220},
+        "S4": {"x": 740, "y": 90},
+        "S5": {"x": 860, "y": 90},
+        "S6": {"x": 800, "y": 350},
+        "M2": {"x": 980, "y": 220},
+        "B": {"x": 1100, "y": 220},
     }
-    
+
     stations_list = list(params.station_plugs.keys())
     edges_data = list(params.edges_time_min.keys())
-    max_time = max(v['completion_time'] for v in vehicles_data)
-    
+    max_time = max(v["completion_time"] for v in vehicles_data)
+
     vehicles_json = json.dumps(vehicles_data)
     network_json = json.dumps(network_pos)
     stations_json = json.dumps(stations_list)
     edges_json = json.dumps([{"from": e[0], "to": e[1]} for e in edges_data])
-    
-    html = f'''
+
+    html = f"""
     <!DOCTYPE html>
     <html>
     <head>
@@ -1296,8 +1321,8 @@ def create_simulation_html(solution, params, algo_name):
         </script>
     </body>
     </html>
-    '''
-    
+    """
+
     return html
 
 
@@ -1308,40 +1333,105 @@ def create_simulation_html(solution, params, algo_name):
 CASE_STUDIES = {
     "Quick Test": {
         "description": "Fast run with minimal iterations for testing",
-        "sa": {"max_iterations": 500, "temperature_start": 60.0, "temperature_end": 0.5, "cooling_rate": 0.92, "iterations_per_temp": 30},
-        "ga": {"pop_size": 30, "num_generations": 50, "elite_size": 2, "tournament_size": 3, "mutation_rate": 0.15, "crossover_rate": 0.8},
+        "sa": {
+            "max_iterations": 500,
+            "temperature_start": 60.0,
+            "temperature_end": 0.5,
+            "cooling_rate": 0.92,
+            "iterations_per_temp": 30,
+        },
+        "ga": {
+            "pop_size": 30,
+            "num_generations": 50,
+            "elite_size": 2,
+            "tournament_size": 3,
+            "mutation_rate": 0.15,
+            "crossover_rate": 0.8,
+        },
         "pso": {"swarm_size": 20, "max_iterations": 50, "w": 0.5, "c1": 1.7, "c2": 1.7},
         "tlbo": {"pop_size": 30, "num_iterations": 50},
         "rl": {"n_episodes": 100, "hidden_dim": 128, "lr": 0.001},
     },
     "Balanced": {
         "description": "Balanced settings for quality and speed",
-        "sa": {"max_iterations": 2000, "temperature_start": 60.0, "temperature_end": 0.5, "cooling_rate": 0.92, "iterations_per_temp": 30},
-        "ga": {"pop_size": 60, "num_generations": 150, "elite_size": 2, "tournament_size": 3, "mutation_rate": 0.15, "crossover_rate": 0.8},
+        "sa": {
+            "max_iterations": 2000,
+            "temperature_start": 60.0,
+            "temperature_end": 0.5,
+            "cooling_rate": 0.92,
+            "iterations_per_temp": 30,
+        },
+        "ga": {
+            "pop_size": 60,
+            "num_generations": 150,
+            "elite_size": 2,
+            "tournament_size": 3,
+            "mutation_rate": 0.15,
+            "crossover_rate": 0.8,
+        },
         "pso": {"swarm_size": 40, "max_iterations": 150, "w": 0.5, "c1": 1.7, "c2": 1.7},
         "tlbo": {"pop_size": 50, "num_iterations": 100},
         "rl": {"n_episodes": 500, "hidden_dim": 128, "lr": 0.001},
     },
     "High Quality": {
         "description": "Extended run for best quality solutions",
-        "sa": {"max_iterations": 5000, "temperature_start": 100.0, "temperature_end": 0.1, "cooling_rate": 0.95, "iterations_per_temp": 50},
-        "ga": {"pop_size": 100, "num_generations": 300, "elite_size": 5, "tournament_size": 5, "mutation_rate": 0.1, "crossover_rate": 0.85},
+        "sa": {
+            "max_iterations": 5000,
+            "temperature_start": 100.0,
+            "temperature_end": 0.1,
+            "cooling_rate": 0.95,
+            "iterations_per_temp": 50,
+        },
+        "ga": {
+            "pop_size": 100,
+            "num_generations": 300,
+            "elite_size": 5,
+            "tournament_size": 5,
+            "mutation_rate": 0.1,
+            "crossover_rate": 0.85,
+        },
         "pso": {"swarm_size": 60, "max_iterations": 300, "w": 0.6, "c1": 2.0, "c2": 2.0},
         "tlbo": {"pop_size": 80, "num_iterations": 200},
         "rl": {"n_episodes": 1000, "hidden_dim": 256, "lr": 0.0005},
     },
     "Exploration Focus": {
         "description": "Parameters tuned for more exploration",
-        "sa": {"max_iterations": 3000, "temperature_start": 150.0, "temperature_end": 1.0, "cooling_rate": 0.88, "iterations_per_temp": 40},
-        "ga": {"pop_size": 80, "num_generations": 200, "elite_size": 1, "tournament_size": 2, "mutation_rate": 0.25, "crossover_rate": 0.7},
+        "sa": {
+            "max_iterations": 3000,
+            "temperature_start": 150.0,
+            "temperature_end": 1.0,
+            "cooling_rate": 0.88,
+            "iterations_per_temp": 40,
+        },
+        "ga": {
+            "pop_size": 80,
+            "num_generations": 200,
+            "elite_size": 1,
+            "tournament_size": 2,
+            "mutation_rate": 0.25,
+            "crossover_rate": 0.7,
+        },
         "pso": {"swarm_size": 50, "max_iterations": 200, "w": 0.8, "c1": 1.5, "c2": 1.5},
         "tlbo": {"pop_size": 60, "num_iterations": 150},
         "rl": {"n_episodes": 300, "hidden_dim": 128, "lr": 0.001},
     },
     "Exploitation Focus": {
         "description": "Parameters tuned for intensive local search",
-        "sa": {"max_iterations": 3000, "temperature_start": 30.0, "temperature_end": 0.01, "cooling_rate": 0.97, "iterations_per_temp": 60},
-        "ga": {"pop_size": 50, "num_generations": 200, "elite_size": 5, "tournament_size": 5, "mutation_rate": 0.05, "crossover_rate": 0.9},
+        "sa": {
+            "max_iterations": 3000,
+            "temperature_start": 30.0,
+            "temperature_end": 0.01,
+            "cooling_rate": 0.97,
+            "iterations_per_temp": 60,
+        },
+        "ga": {
+            "pop_size": 50,
+            "num_generations": 200,
+            "elite_size": 5,
+            "tournament_size": 5,
+            "mutation_rate": 0.05,
+            "crossover_rate": 0.9,
+        },
         "pso": {"swarm_size": 30, "max_iterations": 200, "w": 0.3, "c1": 2.0, "c2": 2.5},
         "tlbo": {"pop_size": 40, "num_iterations": 150},
         "rl": {"n_episodes": 300, "hidden_dim": 128, "lr": 0.001},
@@ -1353,38 +1443,36 @@ CASE_STUDIES = {
 # Main App
 # ============================================================================
 
+
 def main():
     # Header
     st.markdown('<h1 class="main-header">🚗⚡ EV Fleet Optimizer</h1>', unsafe_allow_html=True)
-    st.markdown("<p style='text-align: center; color: #8892b0;'>Compare optimization algorithms for the Double Fork routing problem</p>", unsafe_allow_html=True)
-    
+    st.markdown(
+        "<p style='text-align: center; color: #8892b0;'>Compare optimization algorithms for the Double Fork routing problem</p>",
+        unsafe_allow_html=True,
+    )
+
     # Sidebar - Settings
     with st.sidebar:
         st.header("⚙️ Settings")
-        
+
         # Mode selection
         mode = st.radio("Mode", ["Custom Parameters", "Case Studies"], horizontal=True)
-        
+
         st.divider()
-        
+
         if mode == "Case Studies":
             st.subheader("📚 Case Studies")
             case_study = st.selectbox("Select Case Study", list(CASE_STUDIES.keys()))
             st.caption(CASE_STUDIES[case_study]["description"])
-            
+
             # Show case study parameters
             with st.expander("View Parameters", expanded=False):
                 cs = CASE_STUDIES[case_study]
-                st.json({
-                    "SA": cs["sa"],
-                    "GA": cs["ga"],
-                    "PSO": cs["pso"],
-                    "TLBO": cs["tlbo"],
-                    "RL": cs["rl"]
-                })
-            
+                st.json({"SA": cs["sa"], "GA": cs["ga"], "PSO": cs["pso"], "TLBO": cs["tlbo"], "RL": cs["rl"]})
+
             st.divider()
-            
+
             st.subheader("🎯 Algorithms")
             col1, col2 = st.columns(2)
             with col1:
@@ -1394,9 +1482,9 @@ def main():
             with col2:
                 run_pso = st.checkbox("PSO", value=True, help="Particle Swarm Optimization")
                 run_tlbo = st.checkbox("TLBO", value=True, help="Teaching-Learning Based Optimization")
-            
+
             seed = st.number_input("Random Seed", min_value=0, max_value=9999, value=42)
-            
+
             # Build settings from case study
             cs = CASE_STUDIES[case_study]
             settings = {
@@ -1428,7 +1516,7 @@ def main():
                 "rl_hidden_dim": cs["rl"]["hidden_dim"],
                 "rl_lr": cs["rl"]["lr"],
             }
-            
+
         else:
             # Custom Parameters Mode
             st.subheader("🎯 Algorithms")
@@ -1440,17 +1528,17 @@ def main():
             with col2:
                 run_pso = st.checkbox("PSO", value=True, help="Particle Swarm Optimization")
                 run_tlbo = st.checkbox("TLBO", value=True, help="Teaching-Learning Based Optimization")
-            
+
             st.divider()
-            
+
             st.subheader("🔢 Global Parameters")
             seed = st.number_input("Random Seed", min_value=0, max_value=9999, value=42)
-            
+
             st.divider()
-            
+
             # Full Algorithm-specific settings
             st.subheader("🔧 Algorithm Parameters")
-            
+
             # SA Settings
             with st.expander("🔥 SA - Simulated Annealing", expanded=False):
                 st.caption("Controls temperature schedule and iteration behavior")
@@ -1459,7 +1547,7 @@ def main():
                 sa_temp_end = st.slider("End Temperature", 0.01, 5.0, 0.5, 0.1, key="sa_t_end")
                 sa_cooling_rate = st.slider("Cooling Rate", 0.80, 0.99, 0.92, 0.01, key="sa_cool")
                 sa_iter_per_temp = st.slider("Iterations per Temperature", 10, 100, 30, 5, key="sa_ipt")
-            
+
             # GA Settings
             with st.expander("🧬 GA - Genetic Algorithm", expanded=False):
                 st.caption("Population-based evolutionary optimization")
@@ -1469,7 +1557,7 @@ def main():
                 ga_tournament_size = st.slider("Tournament Size", 2, 10, 3, 1, key="ga_tour")
                 ga_mutation_rate = st.slider("Mutation Rate", 0.01, 0.50, 0.15, 0.01, key="ga_mut")
                 ga_crossover_rate = st.slider("Crossover Rate", 0.50, 1.0, 0.80, 0.05, key="ga_cross")
-            
+
             # PSO Settings
             with st.expander("🐝 PSO - Particle Swarm Optimization", expanded=False):
                 st.caption("Swarm intelligence optimization")
@@ -1478,20 +1566,20 @@ def main():
                 pso_w = st.slider("Inertia Weight (w)", 0.1, 1.0, 0.5, 0.1, key="pso_w")
                 pso_c1 = st.slider("Cognitive Coef (c1)", 0.5, 3.0, 1.7, 0.1, key="pso_c1")
                 pso_c2 = st.slider("Social Coef (c2)", 0.5, 3.0, 1.7, 0.1, key="pso_c2")
-            
+
             # TLBO Settings
             with st.expander("📚 TLBO - Teaching-Learning Optimization", expanded=False):
                 st.caption("No algorithm-specific parameters - only population and iterations!")
                 tlbo_population = st.slider("Population Size", 20, 150, 50, 10, key="tlbo_pop")
                 tlbo_iterations = st.slider("Iterations", 50, 300, 100, 10, key="tlbo_iter")
-            
+
             # RL Settings
             with st.expander("🤖 RL - Reinforcement Learning (DQN)", expanded=False):
                 st.caption("⚠️ Experimental: Deep Q-Network for route optimization")
                 rl_episodes = st.slider("Training Episodes", 50, 500, 200, 50, key="rl_eps")
                 rl_hidden_dim = st.slider("Hidden Dimensions", 64, 256, 128, 32, key="rl_hidden")
                 rl_lr = st.number_input("Learning Rate", 0.0001, 0.01, 0.001, 0.0001, format="%.4f", key="rl_lr")
-            
+
             # Build settings dict
             settings = {
                 "seed": seed,
@@ -1522,12 +1610,12 @@ def main():
                 "rl_hidden_dim": rl_hidden_dim,
                 "rl_lr": rl_lr,
             }
-        
+
         st.divider()
-        
+
         # Run button
         run_button = st.button("🚀 Run Optimization", type="primary", use_container_width=True)
-    
+
     # Main content area
     selected_algorithms = []
     if run_sa:
@@ -1540,92 +1628,101 @@ def main():
         selected_algorithms.append("TLBO")
     if run_rl:
         selected_algorithms.append("RL")
-    
+
     if not selected_algorithms:
         st.warning("Please select at least one algorithm to run.")
         return
-    
+
     # Run optimization
     if run_button:
         params = make_double_fork_params()
         results = []
-        
+
         progress_bar = st.progress(0)
         status_text = st.empty()
-        
+
         for i, algo_name in enumerate(selected_algorithms):
             status_text.markdown(f"**Running {algo_name}...**")
-            
+
             result = run_algorithm(algo_name, params, settings)
             results.append(result)
-            
+
             progress_bar.progress((i + 1) / len(selected_algorithms))
-        
+
         progress_bar.empty()
         status_text.empty()
-        
+
         # Store results in session state
         st.session_state["results"] = results
         st.session_state["params"] = params
-    
+
     # Display results
-    if "results" in st.session_state and st.session_state["results"]:
+    if st.session_state.get("results"):
         results = st.session_state["results"]
-        
+
         st.success(f"✅ Optimization complete! Ran {len(results)} algorithms.")
-        
+
         # Metrics row
         st.subheader("📊 Results Summary")
-        
+
         cols = st.columns(len(results))
         for i, result in enumerate(results):
             with cols[i]:
                 algo = result["algorithm"]
                 color_class = f"badge-{algo.lower()}"
-                
-                st.markdown(f"""
+
+                st.markdown(
+                    f"""
                 <div class="metric-card">
                     <span class="algo-badge {color_class}">{algo}</span>
-                    <h3 style="margin: 0.5rem 0;">{result['weighted']:.2f}</h3>
+                    <h3 style="margin: 0.5rem 0;">{result["weighted"]:.2f}</h3>
                     <p style="color: #8892b0; margin: 0;">Weighted Objective</p>
                     <hr style="border-color: rgba(255,255,255,0.1);">
-                    <p>⏱️ Makespan: {result['makespan']:.1f} min</p>
-                    <p>💰 Cost: {result['cost']:.2f} EGP</p>
-                    <p>⚡ Runtime: {result['runtime']:.1f}s</p>
-                    <p>{'✅ Feasible' if result['feasible'] else '❌ Infeasible'}</p>
+                    <p>⏱️ Makespan: {result["makespan"]:.1f} min</p>
+                    <p>💰 Cost: {result["cost"]:.2f} EGP</p>
+                    <p>⚡ Runtime: {result["runtime"]:.1f}s</p>
+                    <p>{"✅ Feasible" if result["feasible"] else "❌ Infeasible"}</p>
                 </div>
-                """, unsafe_allow_html=True)
-        
+                """,
+                    unsafe_allow_html=True,
+                )
+
         # Comparison chart
         st.subheader("📈 Visual Comparison")
-        
-        results_df = pd.DataFrame([
-            {
-                "algorithm": r["algorithm"],
-                "weighted": r["weighted"],
-                "makespan": r["makespan"],
-                "cost": r["cost"],
-                "runtime": r["runtime"]
-            }
-            for r in results
-        ])
-        
+
+        results_df = pd.DataFrame(
+            [
+                {
+                    "algorithm": r["algorithm"],
+                    "weighted": r["weighted"],
+                    "makespan": r["makespan"],
+                    "cost": r["cost"],
+                    "runtime": r["runtime"],
+                }
+                for r in results
+            ]
+        )
+
         fig = create_comparison_chart(results_df)
         st.plotly_chart(fig, use_container_width=True)
-        
+
         # Best algorithm highlight
         best_idx = results_df["weighted"].idxmin()
         best_algo = results_df.loc[best_idx, "algorithm"]
-        st.info(f"🏆 **Best Algorithm:** {best_algo} with weighted objective {results_df.loc[best_idx, 'weighted']:.2f}")
-        
+        st.info(
+            f"🏆 **Best Algorithm:** {best_algo} with weighted objective {results_df.loc[best_idx, 'weighted']:.2f}"
+        )
+
         # ========================================
         # ANIMATED SIMULATION SECTION
         # ========================================
         st.subheader("🎬 Animated Simulation")
-        st.markdown("*Click Play to see cars moving through the network. Click on the timeline to scrub. Green striped bars = charging.*")
-        
+        st.markdown(
+            "*Click Play to see cars moving through the network. Click on the timeline to scrub. Green striped bars = charging.*"
+        )
+
         params = st.session_state["params"]
-        
+
         # Simulation tabs for each algorithm
         sim_tabs = st.tabs([f"🚗 {r['algorithm']} Simulation" for r in results])
         for i, sim_tab in enumerate(sim_tabs):
@@ -1633,23 +1730,20 @@ def main():
                 result = results[i]
                 algo_name = result["algorithm"]
                 solution = result["solution"]
-                
+
                 # Generate and embed the HTML simulation
                 sim_html = create_simulation_html(solution, params, algo_name)
                 components.html(sim_html, height=780, scrolling=False)
-                
+
                 # Solution details below simulation
                 display_solution_details(solution, algo_name, params)
-        
+
         # Export option
         st.subheader("📥 Export Results")
-        
+
         csv_data = results_df.to_csv(index=False)
         st.download_button(
-            label="Download Results CSV",
-            data=csv_data,
-            file_name="algorithm_comparison_results.csv",
-            mime="text/csv"
+            label="Download Results CSV", data=csv_data, file_name="algorithm_comparison_results.csv", mime="text/csv"
         )
 
 

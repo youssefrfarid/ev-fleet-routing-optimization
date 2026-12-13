@@ -1,0 +1,23 @@
+{
+ "study": "sensitivity",
+ "variant": "sa_aggressive",
+ "case": "double_balanced",
+ "algorithm": "sa",
+ "kwargs": {
+  "max_iterations": 2000,
+  "temperature_start": 100.0,
+  "temperature_end": 0.1,
+  "cooling_rate": 0.88
+ },
+ "seed": 7,
+ "feasible": true,
+ "metrics": {
+  "weighted": 2620.6607575360213,
+  "makespan": 482.6607575360213,
+  "cost": 2138.0,
+  "queue_time": 2.158930627713744,
+  "charging_time": 121.63680307416065,
+  "energy_kwh": 124.05,
+  "runtime": 96.96611046791077
+ }
+}

@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the paper below."
+title: "EV Fleet Routing Optimization"
+abstract: "A shared model of cooperative electric-vehicle fleet routing with nonlinear charging, shared station plugs with first-come, first-served queues, and per-road speed choice, solved with simulated annealing, a genetic algorithm, particle swarm optimization, teaching-learning-based optimization, and a deep Q-network."
+type: software
+authors:
+  - family-names: "Abdelmalak"
+    given-names: "Andrew"
+  - family-names: "Ekdawi"
+    given-names: "Daniel"
+  - family-names: "Boules"
+    given-names: "Daniel"
+  - family-names: "Girgis"
+    given-names: "David"
+  - family-names: "Farid"
+    given-names: "Youssef"
+version: "2.0.0"
+license: "Apache-2.0"
+repository-code: "https://github.com/youssefrfarid/ev-fleet-routing-optimization"
+keywords:
+  - "electric-vehicles"
+  - "fleet-routing"
+  - "ev-charging"
+  - "metaheuristics"
+  - "particle-swarm-optimization"
+  - "genetic-algorithm"
+  - "simulated-annealing"
+  - "reinforcement-learning"
+preferred-citation:
+  type: report
+  title: "Comparative Metaheuristic and Reinforcement Learning Optimization for Cooperative Electric Vehicle Fleet Routing with Nonlinear Charging and Shared Station Capacity"
+  authors:
+    - family-names: "Abdelmalak"
+      given-names: "Andrew"
+    - family-names: "Ekdawi"
+      given-names: "Daniel"
+    - family-names: "Boules"
+      given-names: "Daniel"
+    - family-names: "Girgis"
+      given-names: "David"
+    - family-names: "Farid"
+      given-names: "Youssef"
+  institution:
+    name: "German University in Cairo"
+  year: 2026
+  url: "https://github.com/youssefrfarid/ev-fleet-routing-optimization/blob/main/docs/EV_Fleet_Routing_Optimization.pdf"

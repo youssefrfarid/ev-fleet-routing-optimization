@@ -1,0 +1,52 @@
+[project]
+name = "ev-fleet-routing"
+version = "2.0.0.dev0"
+description = "Cooperative EV fleet routing with nonlinear charging and shared stations: SA, GA, PSO, TLBO, and DQN compared on one model."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.7",
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+rl = ["torch>=2.0"]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+    "scipy>=1.17.1",
+]
+app = [
+    "pandas>=2.0",
+    "plotly>=5.17",
+    "streamlit>=1.28",
+]
+
+[build-system]
+requires = ["uv_build>=0.12,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv]
+exclude-newer = "14 days"
+
+# CPU-only torch keeps installs small; the DQN trains on CPU in the paper runs.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+extend-select = ["B", "I", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

@@ -139,9 +139,7 @@ print(f"Feasible: {result.best_solution.is_feasible()}")
 ```python
 from scripts.compare_pso_ga_sa import compare_algorithms_pso_ga_sa
 
-(pso_result, pso_time), (ga_result, ga_time), (sa_result, sa_time) = (
-    compare_algorithms_pso_ga_sa(seed=42, verbose=True)
-)
+(pso_result, pso_time), (ga_result, ga_time), (sa_result, sa_time) = compare_algorithms_pso_ga_sa(seed=42, verbose=True)
 print(f"PSO: {pso_result.best_cost:.2f} in {pso_time:.2f}s")
 print(f"GA: {ga_result.best_fitness:.2f} in {ga_time:.2f}s")
 print(f"SA: {sa_result.best_cost:.2f} in {sa_time:.2f}s")

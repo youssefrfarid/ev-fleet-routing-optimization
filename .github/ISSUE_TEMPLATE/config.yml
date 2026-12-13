@@ -1,0 +1,9 @@
+# Controls the "New issue" template chooser. Takes effect on the default branch.
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/youssefrfarid/ev-fleet-routing-optimization/security/advisories/new
+    about: Report vulnerabilities privately. Never open a public issue for them.
+  - name: Read the paper
+    url: https://github.com/youssefrfarid/ev-fleet-routing-optimization/blob/main/docs/EV_Fleet_Routing_Optimization.pdf
+    about: The model, the five algorithms, and the results.

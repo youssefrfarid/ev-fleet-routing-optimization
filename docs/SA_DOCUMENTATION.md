@@ -48,7 +48,7 @@ if new_cost <= current_cost:
 else:
     delta = new_cost - current_cost
     probability = exp(-delta / T)  # Temperature-dependent
-    accept = (random() < probability)
+    accept = random() < probability
 ```
 
 **Key insight**: Higher temperature T → higher acceptance probability for worse solutions.
@@ -94,9 +94,9 @@ Each solution is represented as a **fleet configuration** (`List[VehiclePlan]`):
 @dataclass
 class VehiclePlan:
     vehicle_id: int
-    route: List[str]                      # e.g., ["A", "J1", "S1", "S2", "M1", ...]
-    charging_amounts: Dict[str, float]    # e.g., {"S1": 15.2, "S4": 22.8}
-    speed_levels: Dict[Edge, float]       # e.g., {("A","J1"): 75.3, ...}
+    route: List[str]  # e.g., ["A", "J1", "S1", "S2", "M1", ...]
+    charging_amounts: Dict[str, float]  # e.g., {"S1": 15.2, "S4": 22.8}
+    speed_levels: Dict[Edge, float]  # e.g., {("A","J1"): 75.3, ...}
 ```
 
 **Why this representation?**
@@ -206,11 +206,10 @@ def _mutate_charge_random(plan, params, rng):
 def _mutate_route_toggle(plan, params, rng):
     # For double fork: Switch between UU, UL, LU, LL
     current_route_type = get_route_type(plan.route)
-    
-    alternatives = [DOUBLE_FORK_UU, DOUBLE_FORK_UL, 
-                    DOUBLE_FORK_LU, DOUBLE_FORK_LL]
+
+    alternatives = [DOUBLE_FORK_UU, DOUBLE_FORK_UL, DOUBLE_FORK_LU, DOUBLE_FORK_LL]
     alternatives.remove(current_route_type)
-    
+
     plan.route = rng.choice(alternatives)
     # Reset speed/charging for new route
     initialize_speeds_and_charging(plan, params)
@@ -224,8 +223,8 @@ def _mutate_route_toggle(plan, params, rng):
 def _mutate_station_add(plan, params, rng):
     # Add a new charging station to route
     route = plan.route
-    available_stations = [s for s in route if s.startswith('S')]
-    
+    available_stations = [s for s in route if s.startswith("S")]
+
     if available_stations:
         new_station = rng.choice(available_stations)
         if new_station not in plan.charging_amounts:
@@ -250,28 +249,25 @@ def _mutate_station_remove(plan, params, rng):
 ### Temperature Schedule
 
 ```python
-def simulated_annealing(params, 
-                       temperature_start=60.0,
-                       temperature_end=0.5,
-                       cooling_rate=0.92,
-                       iterations_per_temp=30,
-                       max_iterations=2000):
+def simulated_annealing(
+    params, temperature_start=60.0, temperature_end=0.5, cooling_rate=0.92, iterations_per_temp=30, max_iterations=2000
+):
     T = temperature_start
     iteration = 0
-    
+
     while T > temperature_end and iteration < max_iterations:
         # Perform iterations_per_temp moves at this temperature
         for _ in range(iterations_per_temp):
             neighbor = generate_neighbor(current_solution)
-            
+
             if accept_move(neighbor, current, T):
                 current = neighbor
-            
+
             iteration += 1
-        
+
         # Cool down
         T = T * cooling_rate
-    
+
     return best_solution_found
 ```
 
@@ -488,10 +484,7 @@ from params import make_double_fork_params
 params = make_double_fork_params()
 
 # Run SA
-result = simulated_annealing(
-    params,
-    seed=42
-)
+result = simulated_annealing(params, seed=42)
 
 # Check results
 print(f"Best cost: {result.best_cost:.2f}")
@@ -505,11 +498,11 @@ print(f"Feasible: {result.best_solution.is_feasible()}")
 result = simulated_annealing(
     params,
     temperature_start=100.0,  # Start hotter
-    temperature_end=0.1,       # Cool longer
-    cooling_rate=0.95,         # Slower cooling
-    iterations_per_temp=50,    # More moves per temp
-    max_iterations=5000,       # More total iterations
-    seed=42
+    temperature_end=0.1,  # Cool longer
+    cooling_rate=0.95,  # Slower cooling
+    iterations_per_temp=50,  # More moves per temp
+    max_iterations=5000,  # More total iterations
+    seed=42,
 )
 ```
 
@@ -519,9 +512,9 @@ result = simulated_annealing(
 # Start from randomized solution
 result = simulated_annealing(
     params,
-    random_initial=True,       # Randomize starting point
+    random_initial=True,  # Randomize starting point
     initial_random_steps=100,  # Apply 100 random mutations
-    seed=42
+    seed=42,
 )
 ```
 
@@ -532,8 +525,8 @@ result = simulated_annealing(
 result = simulated_annealing(
     params,
     show_plots=True,  # Display convergence plots
-    verbose=True,      # Print progress
-    seed=42
+    verbose=True,  # Print progress
+    seed=42,
 )
 ```
 

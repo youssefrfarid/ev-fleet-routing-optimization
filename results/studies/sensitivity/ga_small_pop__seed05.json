@@ -1,0 +1,23 @@
+{
+ "study": "sensitivity",
+ "variant": "ga_small_pop",
+ "case": "double_balanced",
+ "algorithm": "ga",
+ "kwargs": {
+  "num_generations": 150,
+  "pop_size": 30,
+  "mutation_rate": 0.15,
+  "crossover_rate": 0.8
+ },
+ "seed": 5,
+ "feasible": true,
+ "metrics": {
+  "weighted": 2181.842291504742,
+  "makespan": 484.15808097842654,
+  "cost": 1697.6842105263158,
+  "queue_time": 76.73790242246771,
+  "charging_time": 51.05817174515235,
+  "energy_kwh": 80.64,
+  "runtime": 90.0466513633728
+ }
+}
