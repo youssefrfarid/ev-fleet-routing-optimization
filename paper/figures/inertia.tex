@@ -1,0 +1,25 @@
+\begin{tikzpicture}
+\definecolor{staticInertia}{HTML}{7A8794}
+\definecolor{adaptiveInertia}{HTML}{1C5FD0}
+\begin{axis}[
+  paper axis, scale only axis, width=.84\columnwidth, height=.56\columnwidth,
+  xlabel={Iteration}, ylabel={Best weighted objective}, grid=major,
+  xmin=-7.45, xmax=156.45, ymin=1624, ymax=3004,
+  xtick={0,20,...,140}, ytick={1800,2000,...,3000},
+  legend pos=south west, legend style={draw=none,fill=none,font=\scriptsize},
+  legend cell align=left, legend image post style={thick},
+]
+\pgfplotstableread{data/inertia.csv}\inertiaData
+\newcommand{\inertiaBand}[2]{%
+  \addplot[draw=none,forget plot,name path=lower#1] table[x=iteration,y=#1_q1] {\inertiaData};
+  \addplot[draw=none,forget plot,name path=upper#1] table[x=iteration,y=#1_q3] {\inertiaData};
+  \addplot[draw=none,fill=#2,fill opacity=.2,forget plot] fill between[of=lower#1 and upper#1];
+}
+\inertiaBand{static}{staticInertia}
+\inertiaBand{adaptive}{adaptiveInertia}
+\addplot[staticInertia,thick] table[x=iteration,y=static_median] {\inertiaData};
+\addlegendentry{Static inertia (median)}
+\addplot[adaptiveInertia,thick] table[x=iteration,y=adaptive_median] {\inertiaData};
+\addlegendentry{Adaptive inertia (median)}
+\end{axis}
+\end{tikzpicture}

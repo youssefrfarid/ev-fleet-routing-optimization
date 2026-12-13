@@ -2,6 +2,11 @@
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
+\usepackage{pgfplots}
+\usepgfplotslibrary{fillbetween,groupplots,statistics}
+\pgfplotsset{compat=1.18,table/col sep=comma,
+  paper axis/.style={font=\scriptsize,grid style={gray!25},scaled ticks=false,
+    /pgf/number format/1000 sep={}}}
 \usepackage{float}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
@@ -137,7 +142,7 @@ where $p^*$ and $g^*$ are personal and global bests, and $r_1, r_2 \sim U(0,1)$.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\columnwidth]{inertia.pdf}
+\input{figures/inertia.tex}
 \caption{Best objective per PSO iteration on Double-Baseline over 10 seeds (lines: median; bands: interquartile range). Static inertia keeps $w = 0.5$. The bands overlap, and the final difference is not significant.}
 \label{fig:inertia}
 \end{figure}
@@ -192,7 +197,7 @@ Table~\ref{tab:benchmark} reports the weighted objective of every algorithm on e
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{weighted_by_case.pdf}
+\input{figures/weighted_by_case.tex}
 \caption{Weighted objective of each algorithm over 10 seeds per scenario. GA has the smallest standard deviation in every scenario; PSO leads on Double-Sparse and Double-Premium.}
 \label{fig:boxplots}
 \end{figure*}
@@ -207,7 +212,7 @@ A grid search on Double-Baseline (Fig.~\ref{fig:gridsearch}) runs 18 PSO configu
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\columnwidth]{pso_grid.pdf}
+\input{figures/pso_grid.tex}
 \caption{Mean weighted objective of PSO on Double-Baseline for each grid configuration (5 seeds each; lower is better).}
 \label{fig:gridsearch}
 \end{figure}
