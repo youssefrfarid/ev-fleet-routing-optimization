@@ -70,6 +70,14 @@ def parse_summary(path: Path) -> list[dict[str, object]]:
             row = by_key.get((case, algorithm))
             if row is None:
                 raise ValueError(f"Missing summary row for {case}/{algorithm}")
+            weighted_seeds: list[float] = []
+            run_algorithm = "rl" if algorithm == "DQN" else algorithm.lower()
+            for run_path in RUNS_PATH.glob(f"{case}__{run_algorithm}__seed*.json"):
+                with run_path.open(encoding="utf-8") as handle:
+                    weighted_seeds.append(float(json.load(handle)["metrics"]["weighted"]))
+            if len(weighted_seeds) != row["seeds"]:
+                raise ValueError(f"Unexpected run count for {case}/{algorithm}")
+            row["weighted_seeds"] = sorted(weighted_seeds)
             ordered_rows.append(row)
 
     if set(by_key) != {(row["case"], row["algorithm"]) for row in ordered_rows}:

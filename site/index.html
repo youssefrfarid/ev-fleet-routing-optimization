@@ -10,12 +10,12 @@
   <meta property="og:title" content="EV Fleet Routing Optimization">
   <meta property="og:description" content="We compare five optimizers for electric vehicle fleet routing with nonlinear charging and shared station capacity.">
   <meta property="og:url" content="https://youssefrfarid.github.io/ev-fleet-routing-optimization/">
-  <meta property="og:image" content="https://youssefrfarid.github.io/ev-fleet-routing-optimization/assets/five_algorithm_comparison.jpg">
+  <meta property="og:image" content="https://youssefrfarid.github.io/ev-fleet-routing-optimization/assets/social-preview.png">
   <meta property="og:image:alt" content="Five algorithm comparison for the EV fleet routing benchmark">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="EV Fleet Routing Optimization">
   <meta name="twitter:description" content="A recorded replay and benchmark comparison of five optimizers for electric vehicle fleet routing.">
-  <meta name="twitter:image" content="https://youssefrfarid.github.io/ev-fleet-routing-optimization/assets/five_algorithm_comparison.jpg">
+  <meta name="twitter:image" content="https://youssefrfarid.github.io/ev-fleet-routing-optimization/assets/social-preview.png">
   <link rel="icon" href="data:,">
   <style>
     :root {
@@ -765,22 +765,54 @@
 
     .figure-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr);
       gap: 1rem;
       margin-top: 1.25rem;
     }
 
-    figure {
+    .figure-grid figure {
       margin: 0;
+      padding: 1rem;
       border: 1px solid var(--line);
       background: var(--panel);
+      min-width: 0;
     }
 
-    figure img {
-      display: block;
-      width: 100%;
-      height: auto;
+    .chart-panels {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+      margin: 1rem 0;
     }
+
+    @media (max-width: 1000px) {
+      .chart-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .chart-panels { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .chart-panel { position: relative; min-width: 0; }
+    .chart-panel h4 { margin: 0; font-size: 1rem; }
+    .chart-panel svg { display: block; width: 100%; height: auto; }
+    .chart-panel text { fill: var(--ink); font: 13px system-ui, sans-serif; }
+    .chart-panel .gridline { fill: none; stroke: var(--line); }
+    .chart-panel [tabindex]:focus-visible { outline: 2px solid var(--ink); }
+    .chart-tip {
+      position: absolute;
+      z-index: 2;
+      inset: auto 0 100%;
+      padding: 0.5rem;
+      background: var(--ink);
+      color: var(--panel);
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+    .figure-grid figcaption { padding-inline: 0; }
+    .figure-grid summary { cursor: pointer; }
+    .figure-grid tbody th { min-width: 0; }
+    .figure-grid label { display: inline-grid; gap: 0.25rem; }
 
     figcaption {
       padding: 0.75rem 0.9rem;
@@ -1463,12 +1495,19 @@
 
       <div class="figure-grid">
         <figure>
-          <img src="assets/weighted_by_case.png" width="2880" height="1224" loading="lazy" alt="Box plots of weighted objective by scenario and algorithm">
-          <figcaption>Across all eight scenarios, the box plots show the spread that the table summarizes.</figcaption>
+          <h3>Weighted objective by scenario (lower is better)</h3>
+          <p>Boxes show the middle half of the runs. Whiskers span the minimum and maximum, the line marks the median, and the dot marks the mean. Each panel has its own scale.</p>
+          <div class="chart-panels" id="box-panels"></div>
+          <details><summary>Show the data as a table</summary><div class="table-scroll" id="box-table"></div></details>
+          <figcaption>Every value is read from the committed data file, built from results/runs and its summary.csv aggregates.</figcaption>
         </figure>
         <figure>
-          <img src="assets/five_algorithm_comparison.jpg" width="2779" height="1829" loading="lazy" alt="Comparison of five optimization algorithms for the EV fleet routing problem">
-          <figcaption>The paper figure compares the five methods on the same simulation model.</figcaption>
+          <h3>Five algorithms, one scenario</h3>
+          <label>Scenario<select id="comparison-case"></select></label>
+          <p>Bars show means. The weighted objective whiskers span one standard deviation on either side of the mean.</p>
+          <div class="chart-panels" id="bar-panels"></div>
+          <details><summary>Show the data as a table</summary><div class="table-scroll" id="bar-table"></div></details>
+          <figcaption>Every value is read from the committed data file, built from results/runs via summary.csv. Only scenarios with results for all five algorithms appear here.</figcaption>
         </figure>
       </div>
       <noscript><p class="table-note">This page needs JavaScript to load the committed benchmark data and replay controls.</p></noscript>
@@ -1749,6 +1788,144 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
 
       function summaryRow(caseKey, algorithm) {
         return summaryByCase.get(caseKey)?.get(algorithm) || null;
+      }
+
+      const chartColors = { SA: "--accent", GA: "--warm", PSO: "--blue", TLBO: "--gold", DQN: "--purple" };
+      const comparisonMetrics = [
+        ["weighted_mean", "Weighted objective", "minutes + EGP"],
+        ["makespan_mean", "Makespan", "min"],
+        ["cost_mean", "Charging cost", "EGP"],
+        ["runtime_mean", "Runtime", "s"],
+      ];
+
+      function quantile(sorted, fraction) {
+        const index = (sorted.length - 1) * fraction;
+        const low = sorted[Math.floor(index)];
+        return low + (sorted[Math.ceil(index)] - low) * (index % 1);
+      }
+
+      function chartPanel(heading, description, content) {
+        return `<div class="chart-panel"><h4>${heading}</h4>
+          <svg viewBox="0 0 310 195" role="img" aria-label="${description}">${content}</svg>
+          <div class="chart-tip" hidden></div></div>`;
+      }
+
+      function chartMark(row, description, content) {
+        return `<g tabindex="0" aria-label="${description}" style="color:var(${chartColors[row.algorithm]})">${content}</g>`;
+      }
+
+      function chartTable(caption, headings, rows) {
+        return `<table><caption>${caption}</caption><thead><tr>
+          ${headings.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>
+          ${rows.map(([heading, ...cells]) => `<tr><th scope="row">${heading}</th>
+            ${cells.map(cell => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      }
+
+      function renderBoxCharts() {
+        const tableRows = [];
+        const panels = data.scenario_order.map(caseKey => {
+          const scenario = scenarioLabels[caseKey];
+          const rows = [...summaryByCase.get(caseKey).values()];
+          const low = Math.min(...rows.map(row => row.weighted_seeds[0]));
+          const high = Math.max(...rows.map(row => row.weighted_seeds.at(-1)));
+          const y = value => 153 - 124 * (value - low) / (high - low || 1);
+          let marks = '<text x="4" y="15">minutes + EGP</text>';
+          for (const tick of [low, (low + high) / 2, high]) {
+            marks += `<path class="gridline" d="M62 ${y(tick)} H309"/>
+              <text x="56" y="${y(tick) + 4}" text-anchor="end">${formatNumber(tick)}</text>`;
+          }
+          data.algorithm_order.forEach((algorithm, i) => {
+            const x = 62 + (i + 0.5) * 248 / data.algorithm_order.length;
+            const row = summaryRow(caseKey, algorithm);
+            if (!row) {
+              marks += `<text x="${x}" y="174" text-anchor="middle">${algorithm}</text>
+                <text x="${x}" y="190" text-anchor="middle">no run</text>`;
+              tableRows.push([`${scenario}, ${algorithm}`, ...Array(6).fill("N/A"), 0]);
+              return;
+            }
+            const values = row.weighted_seeds;
+            const [min, q1, median, q3, max] = [0, 0.25, 0.5, 0.75, 1].map(p => quantile(values, p));
+            const best = row.is_best ? " (best mean)" : "";
+            const stats = [min, q1, median, q3, max, row.weighted_mean].map(formatNumber);
+            tableRows.push([`${scenario}, ${row.algorithm}${best}`, ...stats, row.seeds]);
+            const tip = `${row.algorithm}, ${scenario}${best}: median ${stats[2]}, mean ${stats[5]}, min ${stats[0]}, max ${stats[4]}, Q1 ${stats[1]}, Q3 ${stats[3]}, ${row.seeds} seeds, minutes + EGP`;
+            marks += chartMark(row, tip, `<rect x="${x - 20}" y="23" width="40" height="169" fill="transparent"/>
+              <g stroke="currentColor" stroke-width="2">
+                <path d="M${x} ${y(min)} V${y(max)} M${x - 6} ${y(min)} h12 M${x - 6} ${y(max)} h12"/>
+                <rect x="${x - 11}" y="${y(q3)}" width="22" height="${y(q1) - y(q3)}" fill="var(--panel)"/>
+                <path d="M${x - 11} ${y(median)} h22"/>
+              </g><circle cx="${x}" cy="${y(row.weighted_mean)}" r="3.7" fill="var(--ink)" stroke="var(--panel)"/>
+              <text x="${x}" y="174" text-anchor="middle">${row.algorithm}</text>
+              ${row.is_best ? `<text x="${x}" y="190" text-anchor="middle">best</text>` : ""}`);
+          });
+          const winner = rows.find(row => row.is_best);
+          return chartPanel(scenario, `${scenario}, weighted objective in minutes + EGP. ${winner.algorithm} has the lowest mean.`, marks);
+        });
+        document.querySelector("#box-panels").innerHTML = panels.join("");
+        document.querySelector("#box-table").innerHTML = chartTable("Weighted objective in minutes + EGP",
+          ["Scenario, algorithm", "Min", "Q1", "Median", "Q3", "Max", "Mean", "Seeds"], tableRows);
+      }
+
+      function renderBarCharts(caseKey) {
+        const rows = [...summaryByCase.get(caseKey).values()];
+        const scenario = scenarioLabels[caseKey];
+        const panels = comparisonMetrics.map(([key, name, unit]) => {
+          const weighted = key === "weighted_mean";
+          const maximum = Math.max(...rows.map(row => row[key] + (weighted ? row.weighted_sd : 0)));
+          const x = value => 43 + 194 * value / (maximum || 1);
+          let marks = `<text x="43" y="16">Mean (${unit})</text>
+            <path class="gridline" d="M43 23 V174 H237 M237 171 v6"/>
+            <text x="43" y="191" text-anchor="middle">0</text>
+            <text x="237" y="191" text-anchor="middle">${formatNumber(maximum)}</text>`;
+          rows.forEach((row, i) => {
+            const y = 37 + i * 30;
+            const end = x(row[key]);
+            const limit = weighted ? x(row[key] + row.weighted_sd) : end;
+            const value = formatNumber(row[key]);
+            const spread = weighted ? ` ± ${formatNumber(row.weighted_sd)}` : "";
+            const lower = weighted ? x(row[key] - row.weighted_sd) : end;
+            const whisker = `M${lower} ${y} H${limit} M${lower} ${y - 5} v10 M${limit} ${y - 5} v10`;
+            marks += chartMark(row, `${row.algorithm}, ${scenario}: mean ${name.toLowerCase()} ${value}${spread} ${unit}`, `
+              <rect x="0" y="${y - 12}" width="310" height="24" fill="transparent"/>
+              <text x="37" y="${y + 4}" text-anchor="end">${row.algorithm}</text>
+              <rect x="43" y="${y - 7}" width="${end - 43}" height="14" fill="currentColor"/>
+              ${weighted ? `<path d="${whisker}"
+                stroke="var(--panel)" stroke-width="4"/><path d="${whisker}" stroke="var(--ink)" stroke-width="2"/>` : ""}
+              <text x="${limit + 5}" y="${y + 4}">${value}</text>`);
+          });
+          return chartPanel(name, `${scenario}, mean ${name.toLowerCase()} in ${unit}. Highest mean ${formatNumber(Math.max(...rows.map(row => row[key])))}.`, marks);
+        });
+        document.querySelector("#bar-panels").innerHTML = panels.join("");
+        const headings = comparisonMetrics.map(([, name, unit]) => `${name} (${unit})`);
+        const tableRows = rows.map(row => [row.algorithm, ...comparisonMetrics.map(([key]) =>
+          formatNumber(row[key]) + (key === "weighted_mean" ? ` ± ${formatNumber(row.weighted_sd)}` : ""))]);
+        document.querySelector("#bar-table").innerHTML = chartTable(`${scenario} means, weighted objective ± SD`,
+          ["Algorithm", ...headings], tableRows);
+      }
+
+      function initializeCharts() {
+        renderBoxCharts();
+        const select = document.querySelector("#comparison-case");
+        for (const key of data.scenario_order) {
+          if (summaryByCase.get(key).size === data.algorithm_order.length) {
+            select.add(new Option(scenarioLabels[key], key));
+          }
+        }
+        select.value = "double_baseline";
+        renderBarCharts(select.value);
+        select.addEventListener("change", () => renderBarCharts(select.value));
+        const grid = document.querySelector(".figure-grid");
+        function updateTip(event) {
+          const panel = event.target.closest(".chart-panel");
+          if (!panel) return;
+          const tip = panel.querySelector(".chart-tip");
+          const mark = panel.querySelector("g[tabindex]:hover, g[tabindex]:focus");
+          tip.hidden = !mark || event.key === "Escape";
+          if (!tip.hidden) tip.textContent = mark.getAttribute("aria-label");
+        }
+        for (const type of ["pointerover", "pointerout", "focusin", "focusout", "keydown"]) {
+          grid.addEventListener(type, event => requestAnimationFrame(() => updateTip(event)));
+        }
       }
 
       function renderResultsTable() {
@@ -2110,6 +2287,7 @@ uv run python scripts/run_case_studies.py --cases double_baseline --algorithms g
       }
       document.addEventListener("visibilitychange", syncReplayVisibility);
 
+      initializeCharts();
       renderResultsTable();
       renderClaims();
       populateScenarioSelect();
